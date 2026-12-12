@@ -20,6 +20,7 @@ export const RELATIONS: Record<string, { table: string; select: string; label: s
   nurseries: { table: 'nurseries', select: 'id, reference, name', label: ['reference', 'name'] },
   batches: { table: 'nursery_batches', select: 'id, reference, current_stock', label: ['reference', 'current_stock'] },
   distributions: { table: 'distributions', select: 'id, reference, quantity, status', label: ['reference', 'quantity', 'status'] },
+  stakeholders: { table: 'stakeholders', select: 'id, reference, name, stakeholder_type', label: ['reference', 'name'] },
   sites: { table: 'planting_sites', select: 'id, reference, name', label: ['reference', 'name'] },
   events: { table: 'planting_events', select: 'id, reference, species, quantity_planted', label: ['reference', 'species', 'quantity_planted'] },
 };
@@ -88,6 +89,7 @@ export const MODULES: ModuleDef[] = [
       { name: 'intended_purpose', label: 'Purpose', type: 'text' },
       { name: 'request_date', label: 'Request date', type: 'date' },
       { name: 'notes', label: 'Notes', type: 'textarea' },
+      { name: 'stakeholder_id', label: 'Stakeholder', type: 'relation', relation: 'stakeholders' },
     ] },
   { slug: 'sites', title: 'Planting Sites', singular: 'planting site', table: 'planting_sites', basePath: '/restoration/sites', createRoles: [...STAFF, 'grower'], coords: true,
     fields: [
@@ -163,6 +165,7 @@ export const MODULES: ModuleDef[] = [
       { name: 'notes', label: 'Notes', type: 'textarea' },
       { name: 'reviewed_at', label: 'Reviewed at', type: 'date' },
       { name: 'distribution_id', label: 'Distribution', type: 'relation', relation: 'distributions' },
+      { name: 'stakeholder_id', label: 'Stakeholder', type: 'relation', relation: 'stakeholders' },
     ] },
   { slug: 'members', title: 'Network Members', singular: 'application', table: 'member_applications', basePath: '/management/members', createRoles: [],
     statusColumn: 'status', notesColumn: 'review_notes', reviewerColumn: 'reviewed_by',
@@ -183,6 +186,7 @@ export const MODULES: ModuleDef[] = [
       { name: 'experience_notes', label: 'Experience', type: 'textarea' },
       { name: 'participation_goal', label: 'Participation goal', type: 'textarea' },
       { name: 'reviewed_at', label: 'Reviewed at', type: 'date' },
+      { name: 'stakeholder_id', label: 'Stakeholder', type: 'relation', relation: 'stakeholders' },
     ] },
   { slug: 'groves', title: 'Sponsor Groves', singular: 'grove', table: 'groves', basePath: '/impact/groves', createRoles: STAFF, statusColumn: 'is_published',
     transitions: [
@@ -213,6 +217,26 @@ MODULES.push({ slug: 'resources', title: 'Resources', singular: 'resource', tabl
     { name: 'body', label: 'Text', type: 'textarea', hint: 'For articles and guides.' },
     { name: 'external_url', label: 'Link', type: 'url', hint: 'A web address starting with https://' },
     { name: 'source_reference', label: 'Who reviewed or produced this', type: 'text', hint: 'Only publish guidance that MRI or a named expert has reviewed.' },
+  ] });
+
+MODULES.push({ slug: 'stakeholders', title: 'Stakeholders', singular: 'stakeholder', table: 'stakeholders', basePath: '/network/stakeholders', createRoles: STAFF,
+  fields: [
+    { name: 'name', label: 'Name', type: 'text', required: true, hint: 'Person or organisation name.' },
+    { name: 'stakeholder_type', label: 'Type', type: 'select', required: true, options: [
+      { value: 'individual', label: 'Individual' }, { value: 'school', label: 'School' },
+      { value: 'community_group', label: 'Community group' }, { value: 'farmer_coop', label: 'Farmer co-op' },
+      { value: 'ngo', label: 'NGO' }, { value: 'government', label: 'Government' },
+      { value: 'nursery', label: 'Nursery' }, { value: 'sponsor', label: 'Sponsor' },
+      { value: 'other', label: 'Other' },
+    ] },
+    { name: 'contact_person', label: 'Contact person', type: 'text', hint: 'If the stakeholder is an organisation, the person MRI talks to.' },
+    { name: 'email', label: 'Email', type: 'text' },
+    { name: 'phone', label: 'Phone', type: 'text' },
+    { name: 'county', label: 'County', type: 'text' },
+    { name: 'ward', label: 'Ward', type: 'text' },
+    { name: 'location_details', label: 'Location details', type: 'textarea' },
+    { name: 'tags', label: 'Tags', type: 'text', hint: 'Comma-separated: returning, high-volume, government-partner, sponsor-prospect.' },
+    { name: 'notes', label: 'Notes', type: 'textarea' },
   ] });
 
 export const getModule = (slug: string) => MODULES.find((m) => m.slug === slug);
