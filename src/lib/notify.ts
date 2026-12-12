@@ -37,6 +37,14 @@ export async function sendSms(phone: string, message: string): Promise<SendResul
   } catch { console.error('sms provider unreachable'); return 'failed'; }
 }
 
+/** Notify all configured staff members. Set STAFF_NOTIFY_EMAILS (comma-separated) in env. */
+export async function notifyStaff(subject: string, text: string): Promise<void> {
+  const list = process.env.STAFF_NOTIFY_EMAILS;
+  if (!list) return;
+  const emails = list.split(',').map(e => e.trim()).filter(Boolean);
+  await Promise.allSettled(emails.map(to => sendEmail(to, subject, text)));
+}
+
 export function describe(email: SendResult, sms?: SendResult): string {
   if (email === 'sent' && sms === 'sent') return 'They were notified by email and SMS.';
   if (email === 'sent') return 'They were notified by email.';

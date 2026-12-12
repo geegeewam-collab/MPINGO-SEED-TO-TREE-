@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { headers } from 'next/headers';
 import { createHash } from 'node:crypto';
 import { createClient } from '@/lib/supabase/server';
-import { sendEmail } from '@/lib/notify';
+import { sendEmail, notifyStaff } from '@/lib/notify';
 
 export interface FormState { status: 'idle' | 'success' | 'error'; message?: string; fieldErrors?: Record<string, string>; reference?: string }
 
@@ -83,6 +83,7 @@ export async function submitMembership(_prev: FormState, formData: FormData): Pr
   const { data: row, error } = await supabase.from('member_applications').insert({ ...d, directory_opt_in: directory_opt_in === 'on', consent_to_data_handling: true, status: 'pending' }).select('reference').single();
   if (error) { console.error('member application insert failed', error.code); return FAILED; }
   await sendEmail(d.email, 'We received your application', `Hello ${d.full_name},\n\nThank you for applying to join the Mpingo restoration network. Your reference number is ${row.reference}. You can check your application status at any time using this number.\n\nA coordinator will review your application and contact you.\n\nMpingo Restoration Initiative network`);
+  void notifyStaff(`New membership application ${row.reference}`, `${d.full_name} (${d.applicant_type}) applied to join the network.\n\nCounty: ${d.county}${d.ward ? `, Ward: ${d.ward}` : ''}\nEmail: ${d.email}\nPhone: ${d.phone}\n\nLog in to review: /management/members`);
   return { status: 'success', reference: row.reference };
 }
 
@@ -99,6 +100,7 @@ export async function submitSeedRequest(_prev: FormState, formData: FormData): P
   const { data: row, error } = await supabase.from('seed_requests').insert({ ...d, is_organisation: d.organisation_name !== null, status: 'submitted' }).select('reference').single();
   if (error) { console.error('seed request insert failed', error.code); return FAILED; }
   await sendEmail(d.email, 'We received your seed request', `Hello ${d.requester_name},\n\nThank you. We received your request for ${d.requested_quantity} ${d.unit}. Your reference number is ${row.reference}. You can check status at any time using this number.\n\nA coordinator will check availability and contact you. This is a request, not a confirmed allocation.\n\nMpingo Restoration Initiative network`);
+  void notifyStaff(`New seed request ${row.reference}`, `${d.requester_name} requested ${d.requested_quantity} ${d.unit} (${d.request_type}).\n\nCounty: ${d.county}${d.ward ? `, Ward: ${d.ward}` : ''}\nUse: ${d.intended_use}\nEmail: ${d.email}\nPhone: ${d.phone}\n\nLog in to review: /network/requests`);
   return { status: 'success', reference: row.reference };
 }
 
