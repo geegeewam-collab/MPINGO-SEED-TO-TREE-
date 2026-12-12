@@ -1,7 +1,7 @@
 import { cn } from '@/lib/utils';
 
 const GOOD = ['verified', 'approved', 'active', 'received', 'published', 'accepted', 'completed'];
-const WARN = ['submitted', 'pending', 'draft', 'requires_correction', 'in_review', 'dispatched'];
+const WARN = ['submitted', 'pending', 'draft', 'requires_correction', 'in_review', 'under_review', 'dispatched'];
 const BAD = ['rejected', 'suspended', 'cancelled', 'failed'];
 
 export function StatusBadge({ value }: { value: string }) {
