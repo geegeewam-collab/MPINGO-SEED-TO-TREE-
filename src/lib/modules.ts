@@ -29,6 +29,19 @@ const STAFF = ['admin', 'coordinator'];
 const METHODS: Opt[] = [{ value: 'full_census', label: 'Full census' }, { value: 'random_sample', label: 'Sample (some trees not checked)' }, { value: 'other', label: 'Other' }];
 const SPECIES = 'Dalbergia melanoxylon';
 
+/** Kenya's 47 counties, alphabetical. Shared across all modules and public forms. */
+export const KENYA_COUNTIES: Opt[] = [
+  'Baringo','Bomet','Bungoma','Busia','Elgeyo-Marakwet','Embu','Garissa','Homa Bay',
+  'Isiolo','Kajiado','Kakamega','Kericho','Kiambu','Kilifi','Kirinyaga','Kisii',
+  'Kisumu','Kitui','Kwale','Laikipia','Lamu','Machakos','Makueni','Mandera',
+  'Marsabit','Meru','Migori','Mombasa','Murang\'a','Nairobi','Nakuru','Nandi',
+  'Narok','Nyamira','Nyandarua','Nyeri','Samburu','Siaya','Taita-Taveta',
+  'Tana River','Tharaka-Nithi','Trans-Nzoia','Turkana','Uasin Gishu',
+  'Vihiga','Wajir','West Pokot',
+].map(c => ({ value: c.toLowerCase().replace(/['\s]/g, '_'), label: c }));
+
+const COUNTY_FIELD: FieldDef = { name: 'county', label: 'County', type: 'select', options: KENYA_COUNTIES };
+
 export const MODULES: ModuleDef[] = [
   { slug: 'mother-trees', title: 'Mother Trees', singular: 'mother tree', table: 'mother_trees', basePath: '/provenance/mother-trees', createRoles: STAFF, coords: true,
     statusColumn: 'verification_status',
@@ -39,7 +52,7 @@ export const MODULES: ModuleDef[] = [
     fields: [
       { name: 'species', label: 'Species', type: 'text', required: true, defaultValue: SPECIES },
       { name: 'general_location', label: 'General location', type: 'text', required: true, hint: 'A place name the public could see. Exact coordinates stay private.' },
-      { name: 'county', label: 'County', type: 'text' },
+      COUNTY_FIELD,
       { name: 'date_recorded', label: 'Date recorded', type: 'date' },
       { name: 'collector_name', label: 'Recorded by', type: 'text' },
       { name: 'observation_notes', label: 'Observations', type: 'textarea' },
@@ -63,7 +76,7 @@ export const MODULES: ModuleDef[] = [
     fields: [
       { name: 'name', label: 'Nursery name', type: 'text', required: true },
       { name: 'general_location', label: 'General location', type: 'text', required: true },
-      { name: 'county', label: 'County', type: 'text' },
+      COUNTY_FIELD,
       { name: 'responsible_operator', label: 'Nursery operator', type: 'relation', relation: 'operators', hint: 'The person who runs this nursery. They can then record batches and stock for it.' },
     ] },
   { slug: 'batches', title: 'Nursery Batches', singular: 'nursery batch', table: 'nursery_batches', basePath: '/production/batches', createRoles: [...STAFF, 'nursery_operator'], lockedOnEdit: ['nursery_id', 'seed_lot_id'],
@@ -95,7 +108,7 @@ export const MODULES: ModuleDef[] = [
     fields: [
       { name: 'name', label: 'Site name', type: 'text', required: true },
       { name: 'general_location', label: 'General location', type: 'text', required: true },
-      { name: 'county', label: 'County', type: 'text' },
+      COUNTY_FIELD,
       { name: 'visibility_classification', label: 'Who may see this site', type: 'select', required: true, defaultValue: 'private',
         options: [{ value: 'private', label: 'Private (staff only)' }, { value: 'restricted', label: 'County shown publicly' }, { value: 'public', label: 'Public' }] },
       { name: 'habitat_notes', label: 'Habitat notes', type: 'textarea' },
@@ -152,7 +165,7 @@ export const MODULES: ModuleDef[] = [
       { name: 'unit', label: 'Unit', type: 'text' },
       { name: 'species_preference', label: 'Species preference', type: 'text' },
       { name: 'intended_use', label: 'Intended use', type: 'textarea' },
-      { name: 'county', label: 'County', type: 'text' },
+      COUNTY_FIELD,
       { name: 'ward', label: 'Ward', type: 'text' },
       { name: 'destination_details', label: 'Destination details', type: 'textarea' },
       { name: 'land_area_acres', label: 'Land area (acres)', type: 'number' },
@@ -180,7 +193,7 @@ export const MODULES: ModuleDef[] = [
         { value: 'individual', label: 'Individual' }, { value: 'organisation', label: 'Organisation' },
       ] },
       { name: 'organisation_name', label: 'Organisation name', type: 'text' },
-      { name: 'county', label: 'County', type: 'text' },
+      COUNTY_FIELD,
       { name: 'ward', label: 'Ward', type: 'text' },
       { name: 'location_details', label: 'Location details', type: 'textarea' },
       { name: 'experience_notes', label: 'Experience', type: 'textarea' },
@@ -232,7 +245,7 @@ MODULES.push({ slug: 'stakeholders', title: 'Stakeholders', singular: 'stakehold
     { name: 'contact_person', label: 'Contact person', type: 'text', hint: 'If the stakeholder is an organisation, the person MRI talks to.' },
     { name: 'email', label: 'Email', type: 'text' },
     { name: 'phone', label: 'Phone', type: 'text' },
-    { name: 'county', label: 'County', type: 'text' },
+    COUNTY_FIELD,
     { name: 'ward', label: 'Ward', type: 'text' },
     { name: 'location_details', label: 'Location details', type: 'textarea' },
     { name: 'tags', label: 'Tags', type: 'text', hint: 'Comma-separated: returning, high-volume, government-partner, sponsor-prospect.' },

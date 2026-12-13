@@ -3,6 +3,7 @@ import { useActionState } from 'react';
 import Link from 'next/link';
 import { submitMembership, type FormState } from '@/app/actions/public';
 import { Field, PublicFormShell, inputClass } from '@/components/forms/Field';
+import { KENYA_COUNTIES } from '@/lib/modules';
 import { PublicShell } from '@/components/layout/PublicChrome';
 
 const initial: FormState = { status: 'idle' };
@@ -54,7 +55,12 @@ export default function JoinPage() {
               <option value="organisation">Conservation organisation</option><option value="student">Student or volunteer</option><option value="other">Other</option>
             </select>
           </Field>
-          <Field label="County or region" name="county" error={e.county}><input id="county" name="county" required className={inputClass} aria-invalid={!!e.county} /></Field>
+          <Field label="County" name="county" error={e.county}>
+            <select id="county" name="county" required className={inputClass} aria-invalid={!!e.county} defaultValue="">
+              <option value="" disabled>— Select county —</option>
+              {KENYA_COUNTIES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
+            </select>
+          </Field>
           <Field label="Ward (optional)" name="ward" error={e.ward}><input id="ward" name="ward" className={inputClass} /></Field>
         </div>
         <Field label="Where you would grow or work (optional)" name="location_details" error={e.location_details}><input id="location_details" name="location_details" className={inputClass} /></Field>

@@ -3,6 +3,7 @@ import { useActionState } from 'react';
 import Link from 'next/link';
 import { submitSeedRequest, type FormState } from '@/app/actions/public';
 import { Field, PublicFormShell, inputClass } from '@/components/forms/Field';
+import { KENYA_COUNTIES } from '@/lib/modules';
 import { PublicShell } from '@/components/layout/PublicChrome';
 
 const initial: FormState = { status: 'idle' };
@@ -84,7 +85,12 @@ export default function NewSeedRequestPage() {
         {/* Section 3: Land & location */}
         <p className="mt-2 text-sm font-medium text-muted-foreground">Where will you plant?</p>
         <div className="grid gap-5 sm:grid-cols-2">
-          <Field label="County" name="county" error={e.county}><input id="county" name="county" required className={inputClass} aria-invalid={!!e.county} /></Field>
+          <Field label="County" name="county" error={e.county}>
+            <select id="county" name="county" required className={inputClass} aria-invalid={!!e.county} defaultValue="">
+              <option value="" disabled>— Select county —</option>
+              {KENYA_COUNTIES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
+            </select>
+          </Field>
           <Field label="Ward (optional)" name="ward" error={e.ward}><input id="ward" name="ward" className={inputClass} /></Field>
           <Field label="Land area in acres (optional)" name="land_area_acres" error={e.land_area_acres}><input id="land_area_acres" name="land_area_acres" type="number" min={0.1} step={0.1} className={inputClass} /></Field>
           <Field label="Land ownership (optional)" name="land_tenure" error={e.land_tenure}>
