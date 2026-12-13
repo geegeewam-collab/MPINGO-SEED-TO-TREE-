@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { addGrovePhoto, removeEvidencePhoto, removeGrovePhoto } from '@/app/actions/photos';
 
-type Kind = 'planting_event' | 'survival_check' | 'grove';
+type Kind = 'planting_event' | 'survival_check' | 'mother_tree' | 'seed_collection' | 'seed_lot' | 'nursery_batch' | 'grove';
 const MAX_SIDE = 1600;
 
 async function shrink(file: File): Promise<Blob> {

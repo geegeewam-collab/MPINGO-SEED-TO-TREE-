@@ -10,7 +10,19 @@ export interface ModuleDef {
   createRoles: string[]; fields: FieldDef[]; coords?: boolean; sources?: boolean;
   statusColumn?: string; notesColumn?: string; reviewerColumn?: string; transitions?: Transition[];
   editRoles?: string[]; lockedOnEdit?: string[]; editWhen?: string[];
+  /** Enable photo evidence. 'optional' shows the section; 'required' shows it with a visual prompt when empty. */
+  photos?: 'optional' | 'required';
 }
+
+/** Map module slug → evidence_photos entity_type value */
+export const PHOTO_ENTITY_TYPE: Record<string, string> = {
+  events: 'planting_event',
+  survival: 'survival_check',
+  'mother-trees': 'mother_tree',
+  'seed-collections': 'seed_collection',
+  'seed-lots': 'seed_lot',
+  batches: 'nursery_batch',
+};
 
 export const RELATIONS: Record<string, { table: string; select: string; label: string[]; person?: string }> = {
   growers: { table: '', select: '', label: [], person: 'grower' },
@@ -67,7 +79,7 @@ export const MODULES: ModuleDef[] = [
       { name: 'total_collections', label: 'Collections', type: 'int', hint: 'Number of seed collections from this tree (auto-updated).' },
       { name: 'last_collection_date', label: 'Last collected', type: 'date' },
       { name: 'observation_notes', label: 'Observations', type: 'textarea' },
-    ] },
+    ], photos: 'optional' },
   { slug: 'seed-collections', title: 'Seed Collections', singular: 'seed collection', table: 'seed_collections', basePath: '/provenance/seed-collections', createRoles: STAFF, sources: true,
     statusColumn: 'status',
     transitions: [
@@ -87,7 +99,7 @@ export const MODULES: ModuleDef[] = [
         { value: 'pruning', label: 'Pruned branches' }, { value: 'mixed', label: 'Mixed methods' },
       ] },
       { name: 'collection_notes', label: 'Notes', type: 'textarea' },
-    ] },
+    ], photos: 'optional' },
   { slug: 'seed-lots', title: 'Seed Lots', singular: 'seed lot', table: 'seed_lots', basePath: '/provenance/seed-lots', createRoles: STAFF, sources: true,
     statusColumn: 'status',
     transitions: [
@@ -113,7 +125,7 @@ export const MODULES: ModuleDef[] = [
       { name: 'quality_certification', label: 'Quality checks', type: 'text' },
       { name: 'provenance_notes', label: 'Provenance notes', type: 'textarea' },
       { name: 'processing_notes', label: 'Processing notes', type: 'textarea' },
-    ] },
+    ], photos: 'optional' },
   { slug: 'allocations', title: 'Seed Allocations', singular: 'allocation', table: 'seed_lot_allocations', basePath: '/provenance/allocations', createRoles: STAFF,
     statusColumn: 'status',
     transitions: [
@@ -171,7 +183,7 @@ export const MODULES: ModuleDef[] = [
         { value: 'approved', label: 'Approved' }, { value: 'returned', label: 'Returned for correction' },
       ] },
       { name: 'notes', label: 'Notes', type: 'textarea' },
-    ] },
+    ], photos: 'required' },
   { slug: 'distributions', title: 'Distributions', singular: 'distribution', table: 'distributions', basePath: '/production/distributions', createRoles: STAFF, statusColumn: 'status', editWhen: ['draft'], lockedOnEdit: ['source_batch_id'],
     transitions: [
       { from: ['draft'], to: 'approved', label: 'Approve', roles: STAFF },
@@ -206,7 +218,7 @@ export const MODULES: ModuleDef[] = [
       { name: 'species', label: 'Species', type: 'text', required: true, defaultValue: SPECIES },
       { name: 'quantity_planted', label: 'Trees planted', type: 'int', required: true, min: 1 },
       { name: 'notes', label: 'Notes', type: 'textarea' },
-    ] },
+    ], photos: 'required' },
   { slug: 'survival', title: 'Survival Checks', singular: 'survival check', table: 'survival_checks', basePath: '/restoration/survival', createRoles: [...STAFF, 'verifier'], editRoles: [...STAFF, 'verifier'], lockedOnEdit: ['planting_event_id'], editWhen: ['submitted', 'requires_correction'],
     statusColumn: 'submission_status', notesColumn: 'verification_notes',
     transitions: [
@@ -223,7 +235,7 @@ export const MODULES: ModuleDef[] = [
       { name: 'uninspected', label: 'Not inspected', type: 'int', required: true, min: 0, hint: 'If you checked only a sample, count every tree you did not check here. The four counts must add up to the number planted.' },
       { name: 'inspection_method', label: 'Method', type: 'select', required: true, options: METHODS },
       { name: 'notes', label: 'Notes', type: 'textarea' },
-    ] },
+    ], photos: 'required' },
   { slug: 'requests', title: 'Seed Requests', singular: 'seed request', table: 'seed_requests', basePath: '/network/requests', createRoles: [],
     statusColumn: 'status', notesColumn: 'review_notes', reviewerColumn: 'reviewed_by',
     transitions: [

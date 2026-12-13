@@ -3,7 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { headers } from 'next/headers';
 import QRCode from 'qrcode';
 import { createClient } from '@/lib/supabase/server';
-import { getModule, RELATIONS } from '@/lib/modules';
+import { getModule, RELATIONS, PHOTO_ENTITY_TYPE } from '@/lib/modules';
 import { calculateSurvivalMetrics } from '@/lib/calculations/survival';
 import { fmtPct } from '@/lib/queries';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -78,8 +78,9 @@ export async function RecordDetail({ slug, id, saved }: { slug: string; id: stri
     const url = `${origin}/trace/${String(row.public_token)}`;
     qr = { svg: await QRCode.toString(url, { type: 'svg', margin: 1, width: 192 }), url };
   }
-  if (slug === 'events' || slug === 'survival') {
-    const { data: ph } = await sb.from('evidence_photos').select('id, storage_path, uploaded_by').eq('entity_type', slug === 'events' ? 'planting_event' : 'survival_check').eq('entity_id', id).order('created_at');
+  const photoEntityType = PHOTO_ENTITY_TYPE[slug];
+  if (def.photos && photoEntityType) {
+    const { data: ph } = await sb.from('evidence_photos').select('id, storage_path, uploaded_by').eq('entity_type', photoEntityType).eq('entity_id', id).order('created_at');
     const list = (ph ?? []) as unknown as { id: string; storage_path: string; uploaded_by: string }[];
     const { data: signed } = list.length ? await sb.storage.from('evidence').createSignedUrls(list.map((x) => x.storage_path), 3600) : { data: [] };
     photos = list.flatMap((x) => { const u = (signed ?? []).find((y) => y.path === x.storage_path)?.signedUrl; return u ? [{ id: x.id, path: x.storage_path, url: u, mine: x.uploaded_by === user.id || role === 'admin' }] : []; });
@@ -147,10 +148,15 @@ export async function RecordDetail({ slug, id, saved }: { slug: string; id: stri
         </>
       )}
 
-      {(slug === 'events' || slug === 'survival') && (
+      {def.photos && photoEntityType && (
         <div className="space-y-3 rounded-xl border bg-surface p-5 text-sm">
-          <p className="font-medium">Photo evidence</p>
-          {photos.length === 0 ? <p className="text-muted-foreground">No photos yet.</p> : (
+          <div className="flex items-center gap-2">
+            <p className="font-medium">Photo evidence</p>
+            {def.photos === 'required' && photos.length === 0 && (
+              <span className="rounded-full bg-warning/15 px-2 py-0.5 text-xs font-medium text-warning">Photos needed</span>
+            )}
+          </div>
+          {photos.length === 0 ? <p className="text-muted-foreground">{def.photos === 'required' ? 'No photos yet — please add at least one.' : 'No photos yet.'}</p> : (
             <ul className="grid gap-3 sm:grid-cols-3">{photos.map((p) => (
               <li key={p.id} className="space-y-1.5">
                 <a href={p.url} target="_blank" rel="noopener noreferrer">
@@ -160,8 +166,8 @@ export async function RecordDetail({ slug, id, saved }: { slug: string; id: stri
                 {p.mine && !(slug === 'survival' && status === 'verified') && <RemovePhoto kind="evidence" id={p.id} path={p.path} />}
               </li>))}</ul>)}
           {!(slug === 'survival' && status === 'verified') && !['pending', 'sponsor'].includes(role)
-            ? <PhotoUploader kind={slug === 'events' ? 'planting_event' : 'survival_check'} recordId={id} />
-            : <p className="text-xs text-muted-foreground">Photos cannot be added once a check has been verified.</p>}
+            ? <PhotoUploader kind={photoEntityType as Parameters<typeof PhotoUploader>[0]['kind']} recordId={id} />
+            : slug === 'survival' && <p className="text-xs text-muted-foreground">Photos cannot be added once a check has been verified.</p>}
         </div>
       )}
       {slug === 'groves' && (
