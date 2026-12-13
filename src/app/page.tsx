@@ -20,17 +20,22 @@ const WHO_ICONS = [Sprout, Leaf, MapPin, TreeDeciduous];
 async function load() {
   try {
     const sb = await createClient();
-    const guides = await sb.from('resources').select('id', { count: 'exact', head: true }).eq('approval_status', 'approved');
-    return { guides: guides.count ?? 0 };
+    const [guides, progress] = await Promise.all([
+      sb.from('resources').select('id', { count: 'exact', head: true }).eq('approval_status', 'approved'),
+      sb.rpc('public_progress'),
+    ]);
+    const p = progress.data as { recorded: { seedlings_grown: number | null; trees_reported_planted: number | null }; verified: { alive: number; dead: number } | null } | null;
+    const survival = p?.verified && p.verified.alive + p.verified.dead > 0 ? Math.round((100 * p.verified.alive) / (p.verified.alive + p.verified.dead)) : null;
+    return { guides: guides.count ?? 0, grown: p?.recorded.seedlings_grown ?? null, planted: p?.recorded.trees_reported_planted ?? null, survival, hasProgress: !!p };
   } catch {
-    return { guides: 0 };
+    return { guides: 0, grown: null, planted: null, survival: null, hasProgress: false };
   }
 }
 
 export default async function Home() {
   const lang: Lang = (await cookies()).get('lang')?.value === 'sw' ? 'sw' : 'en';
   const t = copy[lang];
-  const { guides } = await load();
+  const { guides, grown, planted, survival, hasProgress } = await load();
   const talk = whatsappLink('Hello, I would like to talk about sponsoring a grove.') || (brand.email ? `mailto:${brand.email}` : '');
 
   return (
@@ -50,6 +55,20 @@ export default async function Home() {
             <MriLogo priority alt={t.hero.logoAlt} className="h-auto w-full" />
           </div>
         </section>
+
+        {hasProgress && (grown != null || planted != null || survival != null) && (
+          <section aria-labelledby="band" className="mx-auto max-w-6xl px-5 pb-12">
+            <div className="rounded-2xl border bg-surface p-6">
+              <h2 id="band" className="sr-only">{t.progress.band.title}</h2>
+              <dl className="grid gap-6 sm:grid-cols-3">
+                <div><dt className="text-sm text-muted-foreground">{t.progress.figs.seedlingsGrown[0]}</dt><dd className="mt-1 font-serif text-3xl text-primary">{grown != null ? grown.toLocaleString(lang === 'sw' ? 'sw-KE' : 'en-GB') : t.progress.notYet}</dd></div>
+                <div><dt className="text-sm text-muted-foreground">{t.progress.figs.reportedPlanted[0]}</dt><dd className="mt-1 font-serif text-3xl text-primary">{planted != null ? planted.toLocaleString(lang === 'sw' ? 'sw-KE' : 'en-GB') : t.progress.notYet}</dd></div>
+                <div><dt className="text-sm text-muted-foreground">{t.progress.verified.headline}</dt><dd className="mt-1 font-serif text-3xl text-primary">{survival != null ? `${survival}%` : t.progress.verified.awaitingTitle}</dd></div>
+              </dl>
+              <p className="mt-4"><Link href="/progress" className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">{t.progress.band.link}<ArrowRight size={16} aria-hidden="true" /></Link></p>
+            </div>
+          </section>
+        )}
 
         <section aria-labelledby="who" className="mx-auto max-w-6xl px-5 pb-16">
           <h2 id="who" className="font-serif text-2xl sm:text-3xl">{t.who.title}</h2>

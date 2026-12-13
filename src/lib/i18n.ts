@@ -3,7 +3,7 @@ export type Lang = 'en' | 'sw';
 
 const en = {
   tagline: 'Restoring Mpingo, growing value',
-  nav: { how: 'How it works', library: 'Library', request: 'Request seed', join: 'Join', signIn: 'Sign in', menu: 'Main', language: 'Language' },
+  nav: { how: 'How it works', progress: 'Progress', library: 'Library', request: 'Request seed', join: 'Join', signIn: 'Sign in', menu: 'Main', language: 'Language' },
   hero: {
     title: 'Follow every Mpingo from seed to living tree.',
     body: 'A shared record for the people restoring African blackwood in Kenya: where seed comes from, how nurseries grow it, where it is planted, and whether it survives.',
@@ -74,11 +74,42 @@ const en = {
     ],
     back: 'Back to home',
   },
+  progress: {
+    meta: 'Our progress',
+    title: 'Our progress, as the records show it',
+    intro: 'These figures come straight from the records kept by Mpingo Restoration Initiative and its partners. What was recorded is kept separate from what has been checked in the field.',
+    updated: 'Updated',
+    notYet: 'Not yet recorded',
+    recorded: { title: 'Recorded: from seed to seedling', note: 'Entered by our team, nurseries and growers. Not independently checked in the field.' },
+    figs: {
+      sourceTrees: ['Source trees', 'Mother trees registered and verified by our team.'],
+      seedLots: ['Seed lots', 'Batches of seed received and registered.'],
+      nurseries: ['Nurseries', 'Approved nurseries growing seedlings.'],
+      seedlingsGrown: ['Seedlings grown', 'Seedlings produced in approved nurseries.'],
+      seedlingsReceived: ['Seedlings delivered', 'Seedlings confirmed as received by growers. Delivered is not the same as planted.'],
+      reportedPlanted: ['Trees reported planted', 'Planting reported by growers. Not every planting has been checked in the field yet.'],
+    },
+    where: { title: 'Where trees are going into the ground', counties: 'Counties', species: 'Species', none: 'No planting places have been published yet.' },
+    verified: {
+      title: 'Verified: how many are surviving',
+      note: 'A field check counted the trees, and a second person reviewed it before it was published.',
+      headline: 'Alive among trees classified',
+      awaitingTitle: 'Awaiting verification',
+      awaitingBody: 'No field check has passed review yet. We show nothing here rather than an estimate.',
+      coverage: 'Trees assessed',
+      coverageNote: 'of the trees in the checked plantings',
+      breakdown: '{alive} alive, {dead} dead, {unresolved} could not be confirmed, {uninspected} not inspected.',
+      checks: '{n} verified field checks. Latest: {date}.',
+    },
+    groves: { title: 'Groves you can follow', empty: 'No groves have been published yet.', view: 'View grove', supportedBy: 'Supported by' },
+    how: { title: 'How we count', link: 'How verification works' },
+    band: { title: 'Progress so far', link: 'See all progress' },
+  },
 };
 
 const sw: typeof en = {
   tagline: 'Kurejesha Mpingo, kukuza thamani',
-  nav: { how: 'Jinsi inavyofanya kazi', library: 'Maktaba', request: 'Omba mbegu', join: 'Jiunge', signIn: 'Ingia', menu: 'Kuu', language: 'Lugha' },
+  nav: { how: 'Jinsi inavyofanya kazi', progress: 'Maendeleo', library: 'Maktaba', request: 'Omba mbegu', join: 'Jiunge', signIn: 'Ingia', menu: 'Kuu', language: 'Lugha' },
   hero: {
     title: 'Fuatilia kila Mpingo kutoka mbegu hadi mti hai.',
     body: 'Kumbukumbu ya pamoja kwa watu wanaorejesha mpingo (African blackwood) nchini Kenya: mbegu zinatoka wapi, vitalu huzikuza vipi, hupandwa wapi, na kama zinaendelea kuishi.',
@@ -148,6 +179,37 @@ const sw: typeof en = {
       ['Ndipo unachapishwa', 'Ukishathibitishwa, ukaguzi hauwezi kubadilishwa. Kurasa za umma zinaonyesha matokeo yaliyothibitishwa na tarehe ya ukaguzi.'],
     ],
     back: 'Rudi mwanzo',
+  },
+  progress: {
+    meta: 'Maendeleo yetu',
+    title: 'Maendeleo yetu, kama kumbukumbu zinavyoonyesha',
+    intro: 'Takwimu hizi zinatoka moja kwa moja kwenye kumbukumbu za Mpingo Restoration Initiative na washirika wake. Kilichorekodiwa kimetenganishwa na kilichokaguliwa shambani.',
+    updated: 'Imesasishwa',
+    notYet: 'Bado haijarekodiwa',
+    recorded: { title: 'Zilizorekodiwa: kutoka mbegu hadi mche', note: 'Zimeingizwa na timu yetu, vitalu na wakulima. Hazijakaguliwa shambani na mtu huru.' },
+    figs: {
+      sourceTrees: ['Miti chanzo', 'Miti mama iliyosajiliwa na kuthibitishwa na timu yetu.'],
+      seedLots: ['Makundi ya mbegu', 'Makundi ya mbegu yaliyopokelewa na kusajiliwa.'],
+      nurseries: ['Vitalu', 'Vitalu vilivyoidhinishwa vinavyokuza miche.'],
+      seedlingsGrown: ['Miche iliyokuzwa', 'Miche iliyozalishwa kwenye vitalu vilivyoidhinishwa.'],
+      seedlingsReceived: ['Miche iliyofikishwa', 'Miche iliyothibitishwa kupokelewa na wakulima. Kufikishwa si sawa na kupandwa.'],
+      reportedPlanted: ['Miti iliyoripotiwa kupandwa', 'Upandaji ulioripotiwa na wakulima. Si kila upandaji umekaguliwa shambani bado.'],
+    },
+    where: { title: 'Miti inapopandwa', counties: 'Kaunti', species: 'Aina za miti', none: 'Bado hakuna maeneo ya kupanda yaliyochapishwa.' },
+    verified: {
+      title: 'Zilizothibitishwa: ngapi zinaendelea kuishi',
+      note: 'Ukaguzi wa shambani ulihesabu miti, na mtu wa pili aliupitia kabla haujachapishwa.',
+      headline: 'Zilizo hai kati ya miti iliyoainishwa',
+      awaitingTitle: 'Inasubiri uthibitisho',
+      awaitingBody: 'Bado hakuna ukaguzi wa shambani uliopitishwa. Hatuonyeshi chochote hapa badala ya makadirio.',
+      coverage: 'Miti iliyokaguliwa',
+      coverageNote: 'ya miti iliyo kwenye mashamba yaliyokaguliwa',
+      breakdown: '{alive} hai, {dead} imekufa, {unresolved} haikuweza kuthibitishwa, {uninspected} haikukaguliwa.',
+      checks: 'Ukaguzi {n} wa shambani uliothibitishwa. Wa mwisho: {date}.',
+    },
+    groves: { title: 'Mashamba ya miti unayoweza kufuatilia', empty: 'Bado hakuna shamba la miti lililochapishwa.', view: 'Tazama shamba', supportedBy: 'Linaungwa mkono na' },
+    how: { title: 'Tunavyohesabu', link: 'Uthibitisho unavyofanya kazi' },
+    band: { title: 'Maendeleo hadi sasa', link: 'Tazama maendeleo yote' },
   },
 };
 

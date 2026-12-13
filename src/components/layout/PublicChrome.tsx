@@ -35,6 +35,7 @@ export function PublicHeader({ lang: initial }: { lang?: Lang }) {
         </Link>
         <nav aria-label={t.menu} className="flex items-center gap-5 text-sm font-medium">
           <Link href="/#journey" className={`hidden lg:inline ${link}`}>{t.how}</Link>
+          <Link href="/progress" className={`hidden md:inline ${link}`}>{t.progress}</Link>
           <Link href="/resources" className={`hidden md:inline ${link}`}>{t.library}</Link>
           <Link href="/seed-requests/new" className={`hidden md:inline ${link}`}>{t.request}</Link>
           <LangToggle lang={lang} />
