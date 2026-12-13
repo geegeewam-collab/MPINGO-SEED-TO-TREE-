@@ -1,5 +1,7 @@
 import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { calculateSurvivalMetrics } from '@/lib/calculations/survival';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { PublicShell } from '@/components/layout/PublicChrome';
 import { MriBadge } from '@/components/brand/Logo';
@@ -11,34 +13,32 @@ export const instant = false;
 
 interface Photo { storage_path: string; caption: string | null }
 
-interface SourceTree { species: string; county: string | null; tag: string | null }
+interface SourceTree { species: string; county: string | null }
 
 interface Collection {
-  reference: string; collection_date: string; location: string | null;
-  county: string | null; quantity: number | null; unit: string | null;
-  method: string | null; photos: Photo[];
+  collection_date: string; county: string | null; quantity: number | null;
+  unit: string | null; method: string | null; photos: Photo[];
 }
 
 interface NurseryBatch {
   nursery_name: string; nursery_county: string | null;
-  batch_reference: string; seeds_sown: number | null;
-  seedlings_produced: number | null; current_stock: number | null;
+  seeds_sown: number | null; seedlings_produced: number | null;
   creation_date: string | null; photos: Photo[];
 }
 
 interface Distribution {
-  reference: string; quantity: number; unit: string;
+  quantity: number; unit: string;
   dispatch_date: string | null; status: string;
   site_name: string | null; site_county: string | null;
 }
 
 interface SurvivalCheck {
-  inspection_date: string; confirmed_alive: number; confirmed_dead: number;
-  survival_rate: number | null; photos: Photo[];
+  inspection_date: string; alive: number; dead: number;
+  unresolved: number; uninspected: number; photos: Photo[];
 }
 
 interface Planting {
-  reference: string; planting_date: string | null;
+  planting_date: string | null;
   species: string; quantity_planted: number;
   site_name: string | null; site_county: string | null;
   photos: Photo[]; latest_survival: SurvivalCheck | null;
@@ -46,8 +46,7 @@ interface Planting {
 
 interface Stats {
   total_source_trees: number; total_seedlings_produced: number;
-  total_trees_planted: number; source_counties: string[];
-  latest_survival_rate: number | null;
+  total_trees_reported_planted: number;
 }
 
 interface TraceData {
@@ -139,18 +138,14 @@ export default async function PublicTracePage({ params }: { params: Promise<{ to
   if (error || !data) notFound();
   const t = data as TraceData;
 
-  // --- Sign evidence photos (private bucket) ---
+  // --- Sign the photos staff approved for public view (the evidence bucket is private) ---
+  // The RPC returns only is_public photos; signing needs the server-only service client.
   const allPaths = collectPhotoPaths(t);
   const urlMap = new Map<string, string>();
-  if (allPaths.length > 0) {
-    const { data: signed } = await supabase.storage
-      .from('evidence')
-      .createSignedUrls(allPaths, 3600);
-    if (signed) {
-      for (const s of signed) {
-        if (s.signedUrl) urlMap.set(allPaths[signed.indexOf(s)], s.signedUrl);
-      }
-    }
+  const admin = allPaths.length > 0 ? createAdminClient() : null;
+  if (admin) {
+    const { data: signed } = await admin.storage.from('evidence').createSignedUrls(allPaths, 3600);
+    for (const s of signed ?? []) if (s.signedUrl && s.path) urlMap.set(s.path, s.signedUrl);
   }
 
   // --- Determine which stages have data ---
@@ -159,9 +154,7 @@ export default async function PublicTracePage({ params }: { params: Promise<{ to
   const hasDistribution = t.distributions.length > 0;
   const hasPlanting = t.plantings.length > 0;
   const hasSurvival = t.plantings.some(p => p.latest_survival);
-  const totalSeedlings = t.stats.total_seedlings_produced;
-  const totalPlanted = t.stats.total_trees_planted;
-
+  
   return (
     <PublicShell mobileBar={false}>
       <main className="min-h-screen">
@@ -183,10 +176,12 @@ export default async function PublicTracePage({ params }: { params: Promise<{ to
               </h1>
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <StatusBadge value={t.status} />
-                <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-medium">
-                  <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-                  Independently verifiable
-                </span>
+                {hasSurvival && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-medium">
+                    <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                    Survival check verified
+                  </span>
+                )}
               </div>
             </div>
 
@@ -194,10 +189,7 @@ export default async function PublicTracePage({ params }: { params: Promise<{ to
             <div className="mt-8 grid grid-cols-3 gap-4 rounded-2xl bg-white/10 px-4 py-5 backdrop-blur-sm">
               <StatCard label="seeds collected" value={fmtNum(t.quantity)} />
               <StatCard label="source trees" value={fmtNum(t.stats.total_source_trees)} />
-              <StatCard
-                label={totalPlanted > 0 ? 'trees planted' : 'seedlings grown'}
-                value={fmtNum(totalPlanted > 0 ? totalPlanted : totalSeedlings)}
-              />
+              <StatCard label="seedlings grown" value={fmtNum(t.stats.total_seedlings_produced)} />
             </div>
           </div>
         </header>
@@ -379,7 +371,7 @@ export default async function PublicTracePage({ params }: { params: Promise<{ to
                         <div key={i} className="rounded-2xl border bg-surface p-4">
                           <dl className="space-y-2 text-sm">
                             <div className="flex justify-between gap-4">
-                              <dt className="text-muted-foreground">Trees planted</dt>
+                              <dt className="text-muted-foreground">Trees planted <span className="text-xs">(reported by grower)</span></dt>
                               <dd className="text-right font-medium">{fmtNum(p.quantity_planted)}</dd>
                             </div>
                             {p.planting_date && (
@@ -421,30 +413,33 @@ export default async function PublicTracePage({ params }: { params: Promise<{ to
                           {p.site_name && (
                             <p className="mb-2 text-xs font-medium text-muted-foreground">{p.site_name}</p>
                           )}
-                          <dl className="space-y-2 text-sm">
-                            <div className="flex justify-between gap-4">
-                              <dt className="text-muted-foreground">Last inspection</dt>
-                              <dd className="text-right font-medium">{fmtDate(p.latest_survival!.inspection_date)}</dd>
-                            </div>
-                            <div className="flex justify-between gap-4">
-                              <dt className="text-muted-foreground">Confirmed alive</dt>
-                              <dd className="text-right font-medium">{fmtNum(p.latest_survival!.confirmed_alive)}</dd>
-                            </div>
-                            {p.latest_survival!.survival_rate != null && (
-                              <div className="flex justify-between gap-4">
-                                <dt className="text-muted-foreground">Survival rate</dt>
-                                <dd className="text-right">
-                                  <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                                    p.latest_survival!.survival_rate >= 70 ? 'bg-success/10 text-success' :
-                                    p.latest_survival!.survival_rate >= 40 ? 'bg-warning/15 text-warning' :
-                                    'bg-error/10 text-error'
-                                  }`}>
-                                    {p.latest_survival!.survival_rate}%
-                                  </span>
-                                </dd>
-                              </div>
-                            )}
-                          </dl>
+                          {(() => {
+                            const c = p.latest_survival!;
+                            const m = calculateSurvivalMetrics(p.quantity_planted, c.alive, c.dead, c.unresolved, c.uninspected);
+                            const pct = (n: number | null) => (n == null ? 'n/a' : `${Math.round(n)}%`);
+                            return (
+                              <>
+                                <dl className="space-y-2 text-sm">
+                                  <div className="flex justify-between gap-4">
+                                    <dt className="text-muted-foreground">Field check</dt>
+                                    <dd className="text-right font-medium">{fmtDate(c.inspection_date)}</dd>
+                                  </div>
+                                  <div className="flex justify-between gap-4">
+                                    <dt className="text-muted-foreground">Alive among trees classified</dt>
+                                    <dd className="text-right font-semibold text-primary">{pct(m.survivalAmongClassified)}</dd>
+                                  </div>
+                                  <div className="flex justify-between gap-4">
+                                    <dt className="text-muted-foreground">Trees assessed</dt>
+                                    <dd className="text-right font-medium">{pct(m.assessmentCoverage)} of those planted</dd>
+                                  </div>
+                                </dl>
+                                <p className="mt-3 text-xs text-muted-foreground">
+                                  {fmtNum(c.alive)} alive, {fmtNum(c.dead)} dead, {fmtNum(c.unresolved)} could not be confirmed, {fmtNum(c.uninspected)} not inspected.
+                                  Reviewed by a second person before publication.
+                                </p>
+                              </>
+                            );
+                          })()}
                           <PhotoStrip photos={p.latest_survival!.photos} urlMap={urlMap} />
                         </div>
                       ))}
@@ -469,10 +464,10 @@ export default async function PublicTracePage({ params }: { params: Promise<{ to
               </svg>
             </div>
             <div>
-              <p className="text-sm font-semibold">Independently verifiable</p>
+              <p className="text-sm font-semibold">What this page shows</p>
               <p className="mt-1 max-w-sm text-xs text-muted-foreground">
-                This provenance record is generated from operational data verified by {brand.name} staff.
-                Exact collection coordinates are not published to protect source trees.
+                Seed, nursery and planting figures are recorded by {brand.name} and its growers. Survival results appear only after
+                a second person has reviewed the field check. Exact places are never published, to protect source trees and growers.
               </p>
             </div>
           </div>
