@@ -2,7 +2,7 @@
 import { useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
-import { addGrovePhoto, removeEvidencePhoto, removeGrovePhoto } from '@/app/actions/photos';
+import { addGrovePhoto, removeEvidencePhoto, removeGrovePhoto, setPhotoPublic } from '@/app/actions/photos';
 
 type Kind = 'planting_event' | 'survival_check' | 'mother_tree' | 'seed_collection' | 'seed_lot' | 'nursery_batch' | 'grove';
 const MAX_SIDE = 1600;
@@ -73,6 +73,21 @@ export function RemovePhoto({ kind, id, path, recordId }: { kind: 'evidence' | '
       <button type="button" disabled={pending} onClick={() => { if (!window.confirm('Remove this photo?')) return; start(async () => { const r = kind === 'evidence' ? await removeEvidencePhoto(id ?? '', path ?? '') : await removeGrovePhoto(recordId ?? '', path ?? ''); if (r.status !== 'success') setMsg(r.message ?? ''); }); }}
         className="rounded-md border border-error/40 px-2 py-0.5 text-xs font-medium text-error hover:bg-error/5 disabled:opacity-60">Remove</button>
       {msg && <span role="alert" className="ml-2 text-xs text-error">{msg}</span>}
+    </span>
+  );
+}
+
+export function PublicToggle({ id, isPublic }: { id: string; isPublic: boolean }) {
+  const [pending, start] = useTransition();
+  const [msg, setMsg] = useState('');
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      <label className="inline-flex items-center gap-1.5 text-xs font-medium">
+        <input type="checkbox" checked={isPublic} disabled={pending}
+          onChange={(e) => { const next = e.target.checked; setMsg(''); start(async () => { const r = await setPhotoPublic(id, next); if (r.status !== 'success') setMsg(r.message ?? ''); }); }} />
+        Show on public page
+      </label>
+      {msg && <span role="alert" className="text-xs text-error">{msg}</span>}
     </span>
   );
 }

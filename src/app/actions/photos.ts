@@ -27,6 +27,18 @@ export async function removeEvidencePhoto(id: string, path: string): Promise<For
   return { status: 'success', message: 'Photo removed.' };
 }
 
+export async function setPhotoPublic(id: string, makePublic: boolean): Promise<FormState> {
+  if (!UUID.safeParse(id).success) return fail('Unknown photo.');
+  const { supabase, user, role } = await who();
+  if (!user) return fail('Sign in again.');
+  if (!['admin', 'coordinator'].includes(role)) return fail('Your role cannot publish photos.');
+  const { data, error } = await supabase.rpc('set_photo_public', { p_id: id, p_public: makePublic });
+  if (error) { console.error('photo publish failed', error.code); return fail('The change could not be saved.'); }
+  if (!data) return fail(makePublic ? 'This photo cannot be published yet. A survival check must be verified first.' : 'The change could not be saved.');
+  revalidatePath('/restoration', 'layout');
+  return { status: 'success', message: makePublic ? 'Now shown on the public page.' : 'Hidden from the public page.' };
+}
+
 function groveFolder(groveId: string) {
   return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/grove-photos/${groveId}/`;
 }

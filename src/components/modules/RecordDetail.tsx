@@ -10,7 +10,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { relationLabel } from './NewRecordPage';
 import { TransitionPanel, MovementForm, GroveUpdateForm, UpdateToggle } from './ActionPanels';
-import { PhotoUploader, RemovePhoto } from './Photos';
+import { PhotoUploader, PublicToggle, RemovePhoto } from './Photos';
 
 type Row = Record<string, unknown>;
 const EXTRA: Record<string, [string, string][]> = {
@@ -67,7 +67,7 @@ export async function RecordDetail({ slug, id, saved }: { slug: string; id: stri
   let qr: { svg: string; url: string } | null = null;
   let sourcesList: Row[] = [], batchList: Row[] = [], moves: Row[] = [], groveUpdates: Row[] = [];
   let metrics: ReturnType<typeof calculateSurvivalMetrics> | null = null, planted: number | null = null;
-  let photos: { id: string; path: string; url: string; mine: boolean }[] = [];
+  let photos: { id: string; path: string; url: string; mine: boolean; isPublic: boolean }[] = [];
   if (slug === 'seed-lots') {
     const { data: s } = await sb.from('seed_lot_sources').select('mother_trees(id, reference, county)').eq('seed_lot_id', id);
     sourcesList = ((s ?? []) as unknown as { mother_trees: Row | Row[] | null }[]).flatMap((x) => (Array.isArray(x.mother_trees) ? x.mother_trees : x.mother_trees ? [x.mother_trees] : []));
@@ -80,10 +80,10 @@ export async function RecordDetail({ slug, id, saved }: { slug: string; id: stri
   }
   const photoEntityType = PHOTO_ENTITY_TYPE[slug];
   if (def.photos && photoEntityType) {
-    const { data: ph } = await sb.from('evidence_photos').select('id, storage_path, uploaded_by').eq('entity_type', photoEntityType).eq('entity_id', id).order('created_at');
-    const list = (ph ?? []) as unknown as { id: string; storage_path: string; uploaded_by: string }[];
+    const { data: ph } = await sb.from('evidence_photos').select('id, storage_path, uploaded_by, is_public').eq('entity_type', photoEntityType).eq('entity_id', id).order('created_at');
+    const list = (ph ?? []) as unknown as { id: string; storage_path: string; uploaded_by: string; is_public: boolean }[];
     const { data: signed } = list.length ? await sb.storage.from('evidence').createSignedUrls(list.map((x) => x.storage_path), 3600) : { data: [] };
-    photos = list.flatMap((x) => { const u = (signed ?? []).find((y) => y.path === x.storage_path)?.signedUrl; return u ? [{ id: x.id, path: x.storage_path, url: u, mine: x.uploaded_by === user.id || role === 'admin' }] : []; });
+    photos = list.flatMap((x) => { const u = (signed ?? []).find((y) => y.path === x.storage_path)?.signedUrl; return u ? [{ id: x.id, path: x.storage_path, url: u, mine: x.uploaded_by === user.id || role === 'admin', isPublic: x.is_public }] : []; });
   }
   if (slug === 'groves') {
     const { data: gu } = await sb.from('grove_updates').select('id, update_date, title, content, is_public').eq('grove_id', id).order('update_date', { ascending: false });
@@ -163,8 +163,12 @@ export async function RecordDetail({ slug, id, saved }: { slug: string; id: stri
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={p.url} alt="Field evidence" className="aspect-[4/3] w-full rounded-lg border object-cover" />
                 </a>
+                {['admin', 'coordinator'].includes(role) && <PublicToggle id={p.id} isPublic={p.isPublic} />}
                 {p.mine && !(slug === 'survival' && status === 'verified') && <RemovePhoto kind="evidence" id={p.id} path={p.path} />}
               </li>))}</ul>)}
+          {['admin', 'coordinator'].includes(role) && photos.length > 0 && (
+            <p className="text-xs text-muted-foreground">Photos are private unless you tick &ldquo;Show on public page&rdquo;. Only publish photos you are happy for anyone to see: no faces of people who have not agreed, nothing that shows an exact location.</p>
+          )}
           {!(slug === 'survival' && status === 'verified') && !['pending', 'sponsor'].includes(role)
             ? <PhotoUploader kind={photoEntityType as Parameters<typeof PhotoUploader>[0]['kind']} recordId={id} />
             : slug === 'survival' && <p className="text-xs text-muted-foreground">Photos cannot be added once a check has been verified.</p>}
