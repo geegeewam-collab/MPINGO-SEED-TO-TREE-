@@ -14,7 +14,7 @@ const rows = [
 describe('MotherTreesList', () => {
   it('shows KPIs, attention items and rows', () => {
     render(<MotherTreesList rows={rows}
-      kpis={[{ label: 'Registered', value: 2 }, { label: 'Awaiting check', value: 1 }]}
+      kpis={[{ label: 'Registered', value: 2, icon: 'tree' }, { label: 'Awaiting check', value: 1, icon: 'hourglass' }]}
       attention={[{ label: '1 mother tree awaiting a verification check', href: '/provenance/mother-trees/a1', count: 1, urgency: 'warning' }]}
       canCreate />);
     expect(screen.getByText('Registered')).toBeInTheDocument();

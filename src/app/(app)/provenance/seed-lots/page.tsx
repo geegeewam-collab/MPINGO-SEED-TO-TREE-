@@ -2,7 +2,6 @@ import { createClient } from '@/lib/supabase/server';
 import { getModule } from '@/lib/modules';
 import { SeedLotsList } from '@/components/modules/CollectLists';
 import { PageHeader } from '@/components/ui/PageHeader';
-import { Boxes, PackageCheck, Truck, Inbox } from 'lucide-react';
 import type { KpiItem } from '@/components/ui/KpiBlock';
 import type { AttentionItem } from '@/components/ui/AttentionList';
 import type { ListRow } from '@/components/modules/ListPage';
@@ -38,10 +37,10 @@ export default async function Page() {
   const readyTotals = sumByUnit(ready, (r) => r.current_quantity, (r) => r.unit_of_measurement);
   const allocatedTotals = sumByUnit(live, (r) => Number(r.initial_quantity) - Number(r.current_quantity), (r) => r.unit_of_measurement);
   const kpis: KpiItem[] = [
-    { label: 'Active lots', value: live.length, icon: Boxes },
-    { label: 'Ready to allocate', value: formatTotals(readyTotals), status: 'green', icon: PackageCheck },
-    { label: 'Allocated to nurseries', value: formatTotals(allocatedTotals), icon: Truck },
-    { label: 'Awaiting receipt', value: unreceived.length, status: unreceived.length ? 'amber' : 'muted', icon: Inbox },
+    { label: 'Active lots', value: live.length, icon: 'boxes' },
+    { label: 'Ready to allocate', value: formatTotals(readyTotals), status: 'green', icon: 'package' },
+    { label: 'Allocated to nurseries', value: formatTotals(allocatedTotals), icon: 'truck' },
+    { label: 'Awaiting receipt', value: unreceived.length, status: unreceived.length ? 'amber' : 'muted', icon: 'inbox' },
   ];
 
   const notReceived = overdue(unreceived, 'collection_date', WAIT_NOT_RECEIVED_DAYS);

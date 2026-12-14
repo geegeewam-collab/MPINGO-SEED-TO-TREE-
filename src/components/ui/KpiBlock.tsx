@@ -1,5 +1,12 @@
 import { cn } from '@/lib/utils';
-import type { ElementType } from 'react';
+import { TreeDeciduous, ShieldCheck, Hourglass, AlertTriangle, Boxes, PackageCheck, Truck, Inbox, ShoppingBasket, ClipboardCheck, CalendarDays, MapPin, CheckCircle2, Scale, Factory } from 'lucide-react';
+
+/**
+ * Icons are chosen by NAME. A server page cannot hand a component to a client component (React cannot send it
+ * across), so pages pass one of these strings and the icon is looked up here, on the client.
+ */
+export const KPI_ICONS = { tree: TreeDeciduous, shield: ShieldCheck, hourglass: Hourglass, alert: AlertTriangle, boxes: Boxes, package: PackageCheck, truck: Truck, inbox: Inbox, basket: ShoppingBasket, clipboard: ClipboardCheck, calendar: CalendarDays, pin: MapPin, check: CheckCircle2, scale: Scale, factory: Factory } as const;
+export type KpiIcon = keyof typeof KPI_ICONS;
 
 /** Conceptzilla pattern — grouped KPI block at the top of a list page. */
 
@@ -10,7 +17,7 @@ export interface KpiItem {
   target?: string | number;
   /** Status colour dot. */
   status?: 'green' | 'amber' | 'red' | 'muted';
-  icon?: ElementType;
+  icon?: KpiIcon;
 }
 
 const DOT_COLOUR = {
@@ -25,7 +32,7 @@ export function KpiBlock({ items, className }: { items: KpiItem[]; className?: s
     <div className={cn('grid gap-px overflow-hidden rounded-2xl border border-black/5 bg-black/5', className)}
          style={{ gridTemplateColumns: `repeat(${Math.min(items.length, 4)}, minmax(0, 1fr))` }}>
       {items.map((item) => {
-        const Icon = item.icon;
+        const Icon = item.icon ? KPI_ICONS[item.icon] : undefined;
         return (
           <div key={item.label} className="flex flex-col justify-between bg-surface p-4 sm:p-5">
             <div className="flex items-center gap-2">

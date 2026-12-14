@@ -2,7 +2,6 @@ import { createClient } from '@/lib/supabase/server';
 import { countyLabel, getModule } from '@/lib/modules';
 import { MotherTreesList } from '@/components/modules/MotherTreesList';
 import { PageHeader } from '@/components/ui/PageHeader';
-import { TreeDeciduous, ShieldCheck, Hourglass, AlertTriangle } from 'lucide-react';
 import type { KpiItem } from '@/components/ui/KpiBlock';
 import type { AttentionItem } from '@/components/ui/AttentionList';
 import type { ListRow } from '@/components/modules/ListPage';
@@ -39,10 +38,10 @@ export default async function Page() {
 
   const nTotal = total.count ?? 0, nVer = verified.count ?? 0, nPen = pending.count ?? 0, nRev = review.count ?? 0;
   const kpis: KpiItem[] = [
-    { label: 'Registered', value: nTotal, icon: TreeDeciduous },
-    { label: 'Verified', value: nVer, target: nTotal, status: 'green', icon: ShieldCheck },
-    { label: 'Awaiting check', value: nPen, status: nPen ? 'amber' : 'muted', icon: Hourglass },
-    { label: 'Needs review', value: nRev, status: nRev ? 'red' : 'muted', icon: AlertTriangle },
+    { label: 'Registered', value: nTotal, icon: 'tree' },
+    { label: 'Verified', value: nVer, target: nTotal, status: 'green', icon: 'shield' },
+    { label: 'Awaiting check', value: nPen, status: nPen ? 'amber' : 'muted', icon: 'hourglass' },
+    { label: 'Needs review', value: nRev, status: nRev ? 'red' : 'muted', icon: 'alert' },
   ];
   const href = (id?: string) => (id ? `${BASE}/${id}` : BASE);
   const attention: AttentionItem[] = [

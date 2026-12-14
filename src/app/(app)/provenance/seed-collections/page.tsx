@@ -2,7 +2,6 @@ import { createClient } from '@/lib/supabase/server';
 import { countyLabel, getModule } from '@/lib/modules';
 import { SeedCollectionsList } from '@/components/modules/CollectLists';
 import { PageHeader } from '@/components/ui/PageHeader';
-import { ShoppingBasket, ClipboardCheck, CalendarDays, MapPin } from 'lucide-react';
 import type { KpiItem } from '@/components/ui/KpiBlock';
 import type { AttentionItem } from '@/components/ui/AttentionList';
 import type { ListRow } from '@/components/modules/ListPage';
@@ -36,10 +35,10 @@ export default async function Page() {
   const counties = new Set(all.map((r) => r.county).filter(Boolean));
 
   const kpis: KpiItem[] = [
-    { label: 'Collections', value: all.length, icon: ShoppingBasket },
-    { label: 'Not yet registered', value: unregistered.length, status: unregistered.length ? 'amber' : 'muted', icon: ClipboardCheck },
-    { label: `Collected in ${year}`, value: formatTotals(sumByUnit(thisYear, (r) => r.estimated_quantity, (r) => r.unit_of_measurement)), icon: CalendarDays },
-    { label: 'Counties', value: counties.size, icon: MapPin },
+    { label: 'Collections', value: all.length, icon: 'basket' },
+    { label: 'Not yet registered', value: unregistered.length, status: unregistered.length ? 'amber' : 'muted', icon: 'clipboard' },
+    { label: `Collected in ${year}`, value: formatTotals(sumByUnit(thisYear, (r) => r.estimated_quantity, (r) => r.unit_of_measurement)), icon: 'calendar' },
+    { label: 'Counties', value: counties.size, icon: 'pin' },
   ];
   const late = overdue(unregistered, 'collection_date', WAIT_COLLECTION_UNREGISTERED_DAYS);
   const attention: AttentionItem[] = late.count

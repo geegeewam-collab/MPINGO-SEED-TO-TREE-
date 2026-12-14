@@ -2,7 +2,6 @@ import { createClient } from '@/lib/supabase/server';
 import { getModule } from '@/lib/modules';
 import { AllocationsList } from '@/components/modules/CollectLists';
 import { PageHeader } from '@/components/ui/PageHeader';
-import { Hourglass, CheckCircle2, Scale, Factory } from 'lucide-react';
 import type { KpiItem } from '@/components/ui/KpiBlock';
 import type { AttentionItem } from '@/components/ui/AttentionList';
 import type { ListRow } from '@/components/modules/ListPage';
@@ -36,10 +35,10 @@ export default async function Page() {
   const nurseries = new Set(all.filter((r) => r.status !== 'cancelled').map((r) => r.nursery_id));
 
   const kpis: KpiItem[] = [
-    { label: 'Awaiting nursery confirmation', value: pending.length, status: pending.length ? 'amber' : 'muted', icon: Hourglass },
-    { label: 'Confirmed received', value: confirmed.length, status: 'green', icon: CheckCircle2 },
-    { label: 'Seed in transit', value: formatTotals(sumByUnit(pending, (r) => r.quantity_allocated, (r) => r.unit_of_measurement)), icon: Scale },
-    { label: 'Nurseries receiving', value: nurseries.size, icon: Factory },
+    { label: 'Awaiting nursery confirmation', value: pending.length, status: pending.length ? 'amber' : 'muted', icon: 'hourglass' },
+    { label: 'Confirmed received', value: confirmed.length, status: 'green', icon: 'check' },
+    { label: 'Seed in transit', value: formatTotals(sumByUnit(pending, (r) => r.quantity_allocated, (r) => r.unit_of_measurement)), icon: 'scale' },
+    { label: 'Nurseries receiving', value: nurseries.size, icon: 'factory' },
   ];
   const stale = overdue(pending, 'allocation_date', WAIT_ALLOCATION_UNCONFIRMED_DAYS);
   const attention: AttentionItem[] = stale.count
