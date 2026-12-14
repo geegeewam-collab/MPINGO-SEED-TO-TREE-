@@ -1,7 +1,10 @@
 import { createServerClient } from '@supabase/ssr'
+import { connection } from 'next/server'
 import { cookies } from 'next/headers'
 
 export async function createClient() {
+  // Sessions read the clock, so this must never run while Next.js is prerendering a page ahead of time.
+  await connection()
   const cookieStore = await cookies()
 
   return createServerClient(
