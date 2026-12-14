@@ -2,7 +2,7 @@ import type { ElementType } from 'react';
 import {
   FileText, TreeDeciduous, Package, Factory, Truck, Map,
   Calendar, CheckCircle2, Users, UserCog, ClipboardList, Settings,
-  BookOpen, Contact, Sprout, Globe, ArrowLeft,
+  BookOpen, Contact, Sprout, Globe2, Warehouse, ArrowLeft,
 } from 'lucide-react';
 
 // ---------------------------------------------------------------------------
@@ -55,7 +55,7 @@ export const apps: AppDef[] = [
     name: 'Collect',
     description: 'Source trees, seeds, provenance',
     icon: Sprout,
-    colour: 'bg-primary/10 text-primary',
+    colour: 'bg-sage text-primary',
     href: '/provenance/mother-trees',
     prefixes: ['/provenance'],
     nav: [
@@ -72,8 +72,8 @@ export const apps: AppDef[] = [
     slug: 'grow',
     name: 'Grow',
     description: 'Nurseries, batches, stock',
-    icon: Factory,
-    colour: 'bg-gold/10 text-amber-text',
+    icon: Warehouse,
+    colour: 'bg-sage text-primary',
     href: '/production/nurseries',
     prefixes: ['/production'],
     nav: [
@@ -92,7 +92,7 @@ export const apps: AppDef[] = [
     name: 'Plant',
     description: 'Sites, events, survival checks',
     icon: TreeDeciduous,
-    colour: 'bg-success/10 text-success',
+    colour: 'bg-sage text-primary',
     href: '/restoration/sites',
     prefixes: ['/restoration', '/field'],
     nav: [
@@ -112,8 +112,8 @@ export const apps: AppDef[] = [
     slug: 'connect',
     name: 'Connect',
     description: 'Directory, requests, groves, reports',
-    icon: Globe,
-    colour: 'bg-sage text-primary-deep',
+    icon: Globe2,
+    colour: 'bg-sage text-primary',
     href: '/network/directory',
     prefixes: ['/network', '/impact', '/reports'],
     nav: [

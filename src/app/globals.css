@@ -1,29 +1,28 @@
 @import "tailwindcss";
 
-/* Palette taken from the MRI logo: parchment ground, leaf green, blackwood, and the guitar's amber.
-   --background matches the logo's own parchment so the logo sits on the page without a visible box.
+/* Palette v2: warm ivory ground, white cards, forest green accent, charcoal text. Logo keeps its own parchment (--color-parchment).
    Amber is for fills and icons only; use --amber-text for amber-coloured text. */
 :root {
   color-scheme: light;
-  --background: #ECE3CF;
-  --foreground: #1B1712;
-  --primary: #1F4D1E;
+  --background: #F7F7F2;
+  --foreground: #202820;
+  --primary: #24583B;
   --primary-foreground: #FFFFFF;
   --primary-deep: #17351A;
-  --sage: #DDE5CB;
-  --surface: #F7F2E5;
-  --muted: #E2D8C0;
-  --muted-foreground: #5C5142;
-  --accent: #DDE5CB;
+  --sage: #EAF0E7;
+  --surface: #FFFFFF;
+  --muted: #EFF1EA;
+  --muted-foreground: #858B82;
+  --accent: #EAF0E7;
   --accent-foreground: #17351A;
-  --border: #CFC3A8;
+  --border: #E9ECE6;
   --gold: #C98A1B;
   --amber-text: #85500B;
   --success: #266A3A;
   --warning: #85500B;
   --error: #A93A3A;
-  --text-primary: #1B1712;
-  --text-secondary: #5C5142;
+  --text-primary: #202820;
+  --text-secondary: #5F655C;
 }
 
 /* The site always uses the light palette above. This dark palette is kept for later and only applies
@@ -73,7 +72,7 @@
   --color-text-primary: var(--text-primary);
   --color-text-secondary: var(--text-secondary);
   --font-serif: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, "Times New Roman", serif;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
 @layer base {
