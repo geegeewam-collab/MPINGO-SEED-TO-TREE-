@@ -95,3 +95,12 @@
 }
 .atmo-actions .bg-primary:hover,
 .atmo-actions.bg-primary:hover { background-color: rgba(255,255,255,.88) !important; }
+
+/* Journal masthead: sized from its own container so the title spans the width at any screen size.
+   Stacked (two lines, ~4.7em wide) on phones; one line (~9em wide) from the sm breakpoint. */
+.masthead { font-size: 19.5vw; line-height: .86; }
+@supports (width: 1cqw) { .masthead { font-size: 22.5cqw; } }
+@media (min-width: 640px) {
+  .masthead { font-size: 11vw; line-height: .9; }
+  @supports (width: 1cqw) { .masthead { font-size: 11.6cqw; } }
+}

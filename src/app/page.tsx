@@ -19,9 +19,11 @@ export const instant = false;
 const JOURNAL = { first: 'Mpingo.', second: 'Journal' };
 
 const btn = 'inline-flex items-center justify-center border px-5 py-3 text-sm font-medium tracking-wide transition-colors';
-const solid = `${btn} border-foreground bg-foreground text-background hover:bg-foreground/85`;
-const ghost = `${btn} border-foreground/30 text-foreground hover:border-foreground`;
-const kicker = 'text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground';
+const solid = `${btn} border-primary-deep bg-primary-deep text-white hover:bg-primary`;
+const kicker = 'text-[11px] font-medium uppercase tracking-[0.18em] text-primary';
+const kickerDark = 'text-[11px] font-medium uppercase tracking-[0.18em] text-[#A6DC5A]';
+const solidLight = `${btn} border-white bg-white text-primary-deep hover:bg-white/90`;
+const ghostLight = `${btn} border-white/40 text-white hover:border-white`;
 const lead = 'first-letter:float-left first-letter:mr-3 first-letter:mt-1 first-letter:font-serif first-letter:text-6xl first-letter:leading-[0.8] first-letter:text-foreground';
 
 const STORIES = [
@@ -74,69 +76,75 @@ export default async function Home() {
 
   return (
     <PublicShell lang={lang}>
-      <main>
-        {/* Masthead */}
-        <section className="mx-auto max-w-6xl px-5 pt-8 sm:pt-12">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-foreground/15 pb-3">
-            <p className={kicker}>Founding issue</p>
-            <p className={kicker}>{t.tagline}</p>
-            <p className={kicker}>A companion to The Blackwood Chronicle</p>
-          </div>
-          <h1 className="flex flex-col justify-between gap-0 py-6 text-[clamp(3.2rem,12.5vw,10rem)] font-light uppercase leading-[0.88] tracking-tight sm:flex-row sm:items-end sm:py-8">
-            <span>{JOURNAL.first}</span>
-            <span>{JOURNAL.second}</span>
-          </h1>
-        </section>
-
-        {/* Cover grid */}
-        <section aria-label="Cover stories" className="mx-auto max-w-6xl border-y border-foreground/15 px-5 py-8">
-          <div className="grid gap-8 lg:grid-cols-[1fr_1.7fr_1fr]">
-            <div className="order-2 grid grid-cols-1 content-start gap-6 sm:grid-cols-2 lg:order-1 lg:grid-cols-1">
-              {rest.slice(0, 2).map((s) => <StoryCard key={s.id} s={s} />)}
+      <main className="bg-[#EEF5EA]">
+        {/* Masthead + cover: deep green */}
+        <section className="bg-primary-deep text-white">
+          <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-5 sm:pt-10">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-white/20 pb-3">
+              <p className={kickerDark}>Founding issue</p>
+              <p className={`${kickerDark} max-sm:hidden`}>{t.tagline}</p>
+              <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-white/60">A companion to The Blackwood Chronicle</p>
             </div>
-            <article className="order-1 lg:order-2">
-              <a href={`#${cover.id}`} className="group block">
-                <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
-                  <Image src="/launcher-bg.jpg" alt="A young seedling with dew on its leaves, growing from dark soil" width={1672} height={941} priority className="h-full w-full object-cover object-[72%_50%] transition-transform duration-700 group-hover:scale-[1.03]" />
-                </div>
-                <p className="mt-2 text-[11px] text-muted-foreground">Illustrative image</p>
-                <div className="mx-auto mt-5 max-w-lg text-center">
-                  <p className={kicker}>{cover.n} &mdash; {cover.section}</p>
-                  <h2 className="mt-3 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">{cover.title}</h2>
-                  <p className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium">Read the story <ArrowRight size={15} aria-hidden="true" className="transition-transform group-hover:translate-x-1" /></p>
-                </div>
-              </a>
-            </article>
-            <div className="order-3 grid grid-cols-1 content-start gap-6 sm:grid-cols-2 lg:grid-cols-1">
-              {rest.slice(2).map((s) => <StoryCard key={s.id} s={s} />)}
-              <div className="border-t border-foreground/15 pt-4 sm:col-span-2 lg:col-span-1">
-                <p className={kicker}>Join us</p>
-                <p className="mt-2 font-serif text-xl leading-snug">{t.hero.title}</p>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <Link href="/join" className={solid}>{t.hero.join}</Link>
-                  <Link href="/seed-requests/new" className={ghost}>{t.hero.request}</Link>
+            {/* The title always spans the full width: two stacked lines on phones, one line from sm up. */}
+            <div className="[container-type:inline-size] py-5 sm:py-8">
+              <h1 className="masthead flex flex-col font-light uppercase tracking-tight sm:flex-row sm:justify-between">
+                <span>{JOURNAL.first}</span>
+                <span className="text-[#A6DC5A]">{JOURNAL.second}</span>
+              </h1>
+            </div>
+          </div>
+
+          <div className="mx-auto max-w-6xl px-4 pb-12 sm:px-5">
+            <div aria-label="Cover stories" className="grid gap-8 border-t border-white/20 pt-8 lg:grid-cols-[1fr_1.7fr_1fr]">
+              <div className="order-2 grid grid-cols-1 content-start gap-6 sm:grid-cols-2 lg:order-1 lg:grid-cols-1">
+                {rest.slice(0, 2).map((s) => <StoryCard key={s.id} s={s} />)}
+              </div>
+              <article className="order-1 lg:order-2">
+                <a href={`#${cover.id}`} className="group block">
+                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-black/20">
+                    <Image src="/launcher-bg.jpg" alt="A young seedling with dew on its leaves, growing from dark soil" width={1672} height={941} priority sizes="(min-width: 1024px) 560px, 100vw" className="h-full w-full object-cover object-[72%_50%] transition-transform duration-700 group-hover:scale-[1.03]" />
+                  </div>
+                  <p className="mt-2 text-[11px] text-white/55">Illustrative image</p>
+                  <div className="mx-auto mt-5 max-w-lg text-center">
+                    <p className={kickerDark}>{cover.n} &mdash; {cover.section}</p>
+                    <h2 className="mt-3 font-serif text-[1.65rem] leading-tight tracking-tight sm:text-4xl">{cover.title}</h2>
+                    <p className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-[#A6DC5A]">Read the story <ArrowRight size={15} aria-hidden="true" className="transition-transform group-hover:translate-x-1" /></p>
+                  </div>
+                </a>
+              </article>
+              <div className="order-3 grid grid-cols-1 content-start gap-6 sm:grid-cols-2 lg:grid-cols-1">
+                {rest.slice(2).map((s) => <StoryCard key={s.id} s={s} />)}
+                <div className="border-t border-white/20 pt-4 sm:col-span-2 lg:col-span-1">
+                  <p className={kickerDark}>Join us</p>
+                  <p className="mt-2 font-serif text-xl leading-snug">{t.hero.title}</p>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <Link href="/join" className={solidLight}>{t.hero.join}</Link>
+                    <Link href="/seed-requests/new" className={ghostLight}>{t.hero.request}</Link>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* At a glance */}
-        <section aria-labelledby="glance" className="mx-auto max-w-6xl px-5 py-10">
-          <h2 id="glance" className={kicker}>At a glance &middot; 2025&ndash;2026 &middot; reported by MRI</h2>
-          <dl className="mt-4 grid grid-cols-2 gap-y-6 border-t border-foreground/15 pt-6 md:grid-cols-4">
-            {AT_A_GLANCE.map(([v, l]) => (
-              <div key={l} className="md:border-l md:border-foreground/15 md:pl-5 md:first:border-l-0 md:first:pl-0">
-                <dd className="text-4xl font-light tracking-tight sm:text-5xl">{v}</dd>
-                <dt className="mt-2 max-w-[14rem] text-sm text-muted-foreground">{l}</dt>
-              </div>
-            ))}
-          </dl>
-          <p className="mt-5 max-w-2xl text-xs text-muted-foreground">Source: The Blackwood Chronicle, Vol. 1 Issue 1. These are figures MRI reports; they are not field-verified here. The seed figure is certified seed distributed to nurseries, not trees planted.</p>
+        {/* At a glance: mint */}
+        <section aria-labelledby="glance" className="bg-[#CFE3C8]">
+          <div className="mx-auto max-w-6xl px-4 py-10 sm:px-5">
+            <h2 id="glance" className={kicker}>At a glance &middot; 2025&ndash;2026 &middot; reported by MRI</h2>
+            <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-8 border-t border-primary-deep/25 pt-6 md:grid-cols-4">
+              {AT_A_GLANCE.map(([v, l]) => (
+                <div key={l} className="md:border-l md:border-primary-deep/25 md:pl-5 md:first:border-l-0 md:first:pl-0">
+                  <dd className="text-4xl font-light tracking-tight text-primary-deep sm:text-5xl">{v}</dd>
+                  <dt className="mt-2 max-w-[14rem] text-sm text-primary-deep/75">{l}</dt>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-6 max-w-2xl text-xs text-primary-deep/70">Source: The Blackwood Chronicle, Vol. 1 Issue 1. These are figures MRI reports; they are not field-verified here. The seed figure is certified seed distributed to nurseries, not trees planted.</p>
+          </div>
         </section>
 
         {/* Articles + sidebar */}
-        <div lang="en" className="mx-auto grid max-w-6xl gap-14 px-5 py-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <div lang="en" className="mx-auto grid max-w-6xl gap-14 px-4 py-16 sm:px-5 lg:grid-cols-[minmax(0,1fr)_300px]">
           <div className="space-y-20">
             <Article s={STORIES[0]}>
               <p className={lead}>The Mpingo Restoration Initiative began with a question, not a budget. Researchers had documented the tree&rsquo;s decline and agencies were promoting indigenous planting, yet Mpingo was almost missing from nurseries. The gap was practical: little reliable seed, little propagation know-how, and no network to support the people who wanted to try.</p>
@@ -168,28 +176,28 @@ export default async function Home() {
           </div>
 
           <aside className="space-y-8 lg:sticky lg:top-24 lg:self-start">
-            <nav aria-label="In this issue" className="border border-foreground/15 p-5">
+            <nav aria-label="In this issue" className="border border-primary-deep/15 bg-white p-5">
               <p className={kicker}>In this issue</p>
               <ol className="mt-3 divide-y divide-foreground/10 text-sm">
                 {STORIES.map((s) => (
-                  <li key={s.id}><a href={`#${s.id}`} className="flex gap-3 py-2 hover:underline underline-offset-4"><span className="tabular-nums text-muted-foreground">{s.n}</span>{s.section}</a></li>
+                  <li key={s.id}><a href={`#${s.id}`} className="flex gap-3 py-2 hover:underline underline-offset-4"><span className="tabular-nums text-[#46574B]">{s.n}</span>{s.section}</a></li>
                 ))}
-                {showNumbers && <li><a href="#numbers" className="flex gap-3 py-2 hover:underline underline-offset-4"><span className="tabular-nums text-muted-foreground">06</span>{t.progress.band.title}</a></li>}
-                <li><a href="#journey" className="flex gap-3 py-2 hover:underline underline-offset-4"><span className="tabular-nums text-muted-foreground">07</span>{t.journey.title}</a></li>
+                {showNumbers && <li><a href="#numbers" className="flex gap-3 py-2 hover:underline underline-offset-4"><span className="tabular-nums text-[#46574B]">06</span>{t.progress.band.title}</a></li>}
+                <li><a href="#journey" className="flex gap-3 py-2 hover:underline underline-offset-4"><span className="tabular-nums text-[#46574B]">07</span>{t.journey.title}</a></li>
               </ol>
             </nav>
 
-            <div className="border border-foreground/15 p-5">
+            <div className="border border-primary-deep/15 bg-white p-5">
               <p className={kicker}>Fast facts</p>
               <dl className="mt-3 space-y-3 text-sm">
                 {FAST_FACTS.map(([k, v]) => (
-                  <div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd className="mt-0.5">{v}</dd></div>
+                  <div key={k}><dt className="text-xs text-[#46574B]">{k}</dt><dd className="mt-0.5">{v}</dd></div>
                 ))}
               </dl>
             </div>
 
             <div className="bg-primary-deep p-6 text-white">
-              <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-white/60">The network</p>
+              <p className={kickerDark}>The network</p>
               <p className="mt-3 font-serif text-2xl leading-snug">{t.who.title}</p>
               <div className="mt-5 flex flex-col gap-2">
                 <Link href="/join" className={`${btn} border-white bg-white text-primary-deep hover:bg-white/90`}>{t.hero.join}</Link>
@@ -201,32 +209,34 @@ export default async function Home() {
 
         {/* The numbers, honestly */}
         {showNumbers && (
-          <section id="numbers" aria-labelledby="numbers-title" className="mx-auto max-w-6xl scroll-mt-24 px-5 py-16">
-            <p className={kicker}>06 &mdash; {t.progress.band.title}</p>
+          <section id="numbers" aria-labelledby="numbers-title" className="scroll-mt-24 bg-primary-deep text-white">
+          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-5">
+            <p className={kickerDark}>06 &mdash; {t.progress.band.title}</p>
             <h2 id="numbers-title" className="sr-only">{t.progress.band.title}</h2>
-            <dl className="mt-4 grid gap-8 border-t border-foreground/15 pt-8 sm:grid-cols-3">
-              <div><dt className="text-sm text-muted-foreground">{t.progress.figs.seedlingsGrown[0]}</dt><dd className="mt-2 text-5xl font-light tracking-tight">{grown != null ? num(grown) : t.progress.notYet}</dd></div>
-              <div><dt className="text-sm text-muted-foreground">{t.progress.figs.reportedPlanted[0]}</dt><dd className="mt-2 text-5xl font-light tracking-tight">{planted != null ? num(planted) : t.progress.notYet}</dd></div>
-              <div><dt className="text-sm text-muted-foreground">{t.progress.verified.headline}</dt><dd className="mt-2 text-5xl font-light tracking-tight">{survival != null ? `${survival}%` : t.progress.verified.awaitingTitle}</dd></div>
+            <dl className="mt-4 grid gap-8 border-t border-white/20 pt-8 sm:grid-cols-3">
+              <div><dt className="text-sm text-white/70">{t.progress.figs.seedlingsGrown[0]}</dt><dd className="mt-2 text-5xl font-light tracking-tight text-white">{grown != null ? num(grown) : t.progress.notYet}</dd></div>
+              <div><dt className="text-sm text-white/70">{t.progress.figs.reportedPlanted[0]}</dt><dd className="mt-2 text-5xl font-light tracking-tight text-white">{planted != null ? num(planted) : t.progress.notYet}</dd></div>
+              <div><dt className="text-sm text-white/70">{t.progress.verified.headline}</dt><dd className="mt-2 text-5xl font-light tracking-tight text-white">{survival != null ? `${survival}%` : t.progress.verified.awaitingTitle}</dd></div>
             </dl>
-            <p className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium">
+            <p className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium text-[#A6DC5A]">
               <Link href="/progress" className="inline-flex items-center gap-1 hover:underline underline-offset-4">{t.progress.band.link}<ArrowRight size={15} aria-hidden="true" /></Link>
               <Link href="/verification" className="inline-flex items-center gap-1 hover:underline underline-offset-4">{t.trust.link}<ArrowRight size={15} aria-hidden="true" /></Link>
             </p>
+          </div>
           </section>
         )}
 
         {/* How a seed becomes a tree */}
-        <section id="journey" aria-labelledby="journey-title" className="border-y border-foreground/15 bg-surface">
-          <div className="mx-auto max-w-6xl scroll-mt-24 px-5 py-16">
+        <section id="journey" aria-labelledby="journey-title" className="border-y border-primary-deep/15 bg-[#DDEBD6]">
+          <div className="mx-auto max-w-6xl scroll-mt-24 px-4 py-16 sm:px-5">
             <p className={kicker}>07 &mdash; {t.journey.title}</p>
             <h2 id="journey-title" className="sr-only">{t.journey.title}</h2>
             <ol className="mt-6 grid gap-x-8 gap-y-6 md:grid-cols-5">
               {t.journey.steps.map(([title, body], i) => (
-                <li key={title} className="border-t border-foreground pt-4">
-                  <span className="text-xs tabular-nums text-muted-foreground">{String(i + 1).padStart(2, '0')}</span>
+                <li key={title} className="border-t-2 border-primary pt-4">
+                  <span className="text-xs tabular-nums text-[#46574B]">{String(i + 1).padStart(2, '0')}</span>
                   <h3 className="mt-2 font-serif text-xl">{title}</h3>
-                  <p className="mt-2 text-sm text-muted-foreground">{body}</p>
+                  <p className="mt-2 text-sm text-[#46574B]">{body}</p>
                 </li>
               ))}
             </ol>
@@ -235,7 +245,8 @@ export default async function Home() {
         </section>
 
         {/* Who it is for / join */}
-        <section aria-labelledby="who" className="mx-auto max-w-6xl px-5 py-16">
+        <div className="bg-white">
+        <section aria-labelledby="who" className="mx-auto max-w-6xl px-4 py-16 sm:px-5">
           <p className={kicker}>{t.nav.join}</p>
           <h2 id="who" className="mt-3 max-w-2xl font-serif text-3xl leading-tight tracking-tight sm:text-4xl">{t.who.title}</h2>
           <ul className="mt-8 divide-y divide-foreground/15 border-y border-foreground/15">
@@ -243,14 +254,15 @@ export default async function Home() {
               <li key={title}>
                 <Link href={href} className="group grid items-baseline gap-2 py-5 sm:grid-cols-[1fr_2fr_auto] sm:gap-8">
                   <span className="font-serif text-xl">{title}</span>
-                  <span className="text-sm text-muted-foreground">{body}</span>
+                  <span className="text-sm text-[#46574B]">{body}</span>
                   <ArrowRight size={18} aria-hidden="true" className="hidden transition-transform group-hover:translate-x-1 sm:block" />
                 </Link>
               </li>
             ))}
           </ul>
-          {guides > 0 && <p className="mt-4 text-sm text-muted-foreground"><Link href="/resources" className="underline underline-offset-4">{t.library.title}</Link> &middot; {guides} {lang === 'sw' ? 'miongozo' : guides === 1 ? 'guide' : 'guides'} &middot; EN / SW</p>}
+          {guides > 0 && <p className="mt-4 text-sm text-[#46574B]"><Link href="/resources" className="font-medium text-primary underline underline-offset-4">{t.library.title}</Link> &middot; {guides} {lang === 'sw' ? 'miongozo' : guides === 1 ? 'guide' : 'guides'} &middot; EN / SW</p>}
         </section>
+        </div>
 
         <section id="about" aria-labelledby="about-title" className="scroll-mt-24 border-t border-foreground/15">
           <div className="mx-auto grid max-w-6xl gap-6 px-5 py-14 md:grid-cols-[1fr_2fr]">
@@ -263,7 +275,7 @@ export default async function Home() {
           <div className="mx-auto grid max-w-6xl gap-6 px-5 py-14 md:grid-cols-[2fr_1fr] md:items-center">
             <div>
               <h2 id="sponsor-title" className="font-serif text-2xl sm:text-3xl">{t.sponsor.title}</h2>
-              <p className="mt-3 max-w-2xl text-muted-foreground">{t.sponsor.body}</p>
+              <p className="mt-3 max-w-2xl text-[#46574B]">{t.sponsor.body}</p>
             </div>
             <div className="md:justify-self-end">
               {talk
@@ -279,7 +291,7 @@ export default async function Home() {
             {t.faq.items.map(([q, a]) => (
               <details key={q} className="group py-4">
                 <summary className="cursor-pointer list-none font-medium marker:content-none">{q}</summary>
-                <p className="mt-2 text-muted-foreground">{a}</p>
+                <p className="mt-2 text-[#46574B]">{a}</p>
               </details>
             ))}
           </div>
@@ -291,8 +303,8 @@ export default async function Home() {
 
 function StoryCard({ s }: { s: (typeof STORIES)[number] }) {
   return (
-    <a href={`#${s.id}`} className="group block border-t border-foreground/15 pt-4">
-      <p className={kicker}>{s.n} &mdash; {s.section}</p>
+    <a href={`#${s.id}`} className="group block border-t border-white/20 pt-4">
+      <p className={kickerDark}>{s.n} &mdash; {s.section}</p>
       <p className="mt-2 font-serif text-xl leading-snug group-hover:underline underline-offset-4">{s.title}</p>
     </a>
   );
