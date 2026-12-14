@@ -29,6 +29,8 @@ const memberSchema = z.object({
   consent: z.literal('on', { error: 'Please confirm that we may store and use your details to review this application' }),
 });
 
+const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://mpingo-seed-to-tree.vercel.app';
+
 const requestSchema = z.object({
   requester_name: z.string().trim().min(2, 'Enter your name').max(120),
   email: z.string().trim().email('Enter a valid email address').max(200),
@@ -82,7 +84,7 @@ export async function submitMembership(_prev: FormState, formData: FormData): Pr
   if (!(await withinLimit(supabase, 'join'))) return TOO_MANY;
   const { data: row, error } = await supabase.from('member_applications').insert({ ...d, directory_opt_in: directory_opt_in === 'on', consent_to_data_handling: true, status: 'pending' }).select('reference').single();
   if (error) { console.error('member application insert failed', error.code); return FAILED; }
-  await sendEmail(d.email, 'We received your application', `Hello ${d.full_name},\n\nThank you for applying to join the Mpingo restoration network. Your reference number is ${row.reference}. You can check your application status at any time using this number.\n\nA coordinator will review your application and contact you.\n\nMpingo Restoration Initiative network`);
+  await sendEmail(d.email, 'We received your application', `Hello ${d.full_name},\n\nThank you for applying to join the Mpingo restoration network. Your reference number is ${row.reference}. Check your application any time: ${SITE}/track?ref=${row.reference}\n\nA coordinator will review your application and contact you.\n\nMpingo Restoration Initiative network`);
   void notifyStaff(`New membership application ${row.reference}`, `${d.full_name} (${d.applicant_type}) applied to join the network.\n\nCounty: ${d.county}${d.ward ? `, Ward: ${d.ward}` : ''}\nEmail: ${d.email}\nPhone: ${d.phone}\n\nLog in to review: /management/members`);
   return { status: 'success', reference: row.reference };
 }
@@ -99,7 +101,7 @@ export async function submitSeedRequest(_prev: FormState, formData: FormData): P
   if (!(await withinLimit(supabase, 'request'))) return TOO_MANY;
   const { data: row, error } = await supabase.from('seed_requests').insert({ ...d, is_organisation: d.organisation_name !== null, status: 'submitted' }).select('reference').single();
   if (error) { console.error('seed request insert failed', error.code); return FAILED; }
-  await sendEmail(d.email, 'We received your seed request', `Hello ${d.requester_name},\n\nThank you. We received your request for ${d.requested_quantity} ${d.unit}. Your reference number is ${row.reference}. You can check status at any time using this number.\n\nA coordinator will check availability and contact you. This is a request, not a confirmed allocation.\n\nMpingo Restoration Initiative network`);
+  await sendEmail(d.email, 'We received your seed request', `Hello ${d.requester_name},\n\nThank you. We received your request for ${d.requested_quantity} ${d.unit}. Your reference number is ${row.reference}. Check status any time: ${SITE}/track?ref=${row.reference}\n\nA coordinator will check availability and contact you. This is a request, not a confirmed allocation.\n\nMpingo Restoration Initiative network`);
   void notifyStaff(`New seed request ${row.reference}`, `${d.requester_name} requested ${d.requested_quantity} ${d.unit} (${d.request_type}).\n\nCounty: ${d.county}${d.ward ? `, Ward: ${d.ward}` : ''}\nUse: ${d.intended_use}\nEmail: ${d.email}\nPhone: ${d.phone}\n\nLog in to review: /network/requests`);
   return { status: 'success', reference: row.reference };
 }

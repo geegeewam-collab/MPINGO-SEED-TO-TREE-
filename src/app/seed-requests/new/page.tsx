@@ -1,14 +1,17 @@
 "use client";
-import { useActionState } from 'react';
+import { useActionState, useEffect } from 'react';
 import Link from 'next/link';
 import { submitSeedRequest, type FormState } from '@/app/actions/public';
 import { Field, PublicFormShell, inputClass } from '@/components/forms/Field';
 import { KENYA_COUNTIES } from '@/lib/modules';
 import { PublicShell } from '@/components/layout/PublicChrome';
+import { TrackPrompt } from '@/components/forms/TrackPrompt';
+import { saveRef } from '@/lib/saved-refs';
 
 const initial: FormState = { status: 'idle' };
 
 function SuccessWithRef({ reference }: { reference?: string }) {
+  useEffect(() => { if (reference) saveRef(reference); }, [reference]);
   return (
     <PublicShell mobileBar={false}>
       <main className="flex justify-center px-4 py-16">
@@ -40,6 +43,7 @@ export default function NewSeedRequestPage() {
   }
   return (
     <PublicFormShell title="Request seed or seedlings" intro="Tell us what you would like to grow and where. Requests are reviewed against available, verified supply.">
+      <TrackPrompt />
       <form action={action} className="space-y-5" noValidate>
         <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
 

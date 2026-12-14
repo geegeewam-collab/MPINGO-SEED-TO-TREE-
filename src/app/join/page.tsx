@@ -1,14 +1,17 @@
 "use client";
-import { useActionState } from 'react';
+import { useActionState, useEffect } from 'react';
 import Link from 'next/link';
 import { submitMembership, type FormState } from '@/app/actions/public';
 import { Field, PublicFormShell, inputClass } from '@/components/forms/Field';
 import { KENYA_COUNTIES } from '@/lib/modules';
 import { PublicShell } from '@/components/layout/PublicChrome';
+import { TrackPrompt } from '@/components/forms/TrackPrompt';
+import { saveRef } from '@/lib/saved-refs';
 
 const initial: FormState = { status: 'idle' };
 
 function SuccessWithRef({ reference }: { reference?: string }) {
+  useEffect(() => { if (reference) saveRef(reference); }, [reference]);
   return (
     <PublicShell mobileBar={false}>
       <main className="flex justify-center px-4 py-16">
@@ -18,7 +21,7 @@ function SuccessWithRef({ reference }: { reference?: string }) {
             <div className="mt-4 rounded-lg border-2 border-dashed border-primary/30 bg-primary/5 p-4">
               <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Your reference number</p>
               <p className="mt-1 font-mono text-xl font-bold text-primary">{reference}</p>
-              <p className="mt-2 text-xs text-muted-foreground">Save this — you can track your application at any time</p>
+              <p className="mt-2 text-xs text-muted-foreground">We saved it on this device and emailed it to you. Track your application at any time.</p>
             </div>
           )}
           <p className="mt-4 text-muted-foreground">A coordinator will review your details and contact you.</p>
@@ -40,6 +43,7 @@ export default function JoinPage() {
   }
   return (
     <PublicFormShell title="Join the network" intro="Growers, nurseries, researchers and restoration partners can register here. A coordinator reviews every application.">
+      <TrackPrompt />
       <form action={action} className="space-y-5" noValidate>
         <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
         <div className="grid gap-5 sm:grid-cols-2">
@@ -73,7 +77,7 @@ export default function JoinPage() {
         <div className="space-y-1.5">
           <label className="flex items-start gap-3 text-sm">
             <input type="checkbox" name="consent" className="mt-1 h-4 w-4" aria-invalid={!!e.consent} />
-            <span>I agree that the network may store and use my details to review this application and contact me.</span>
+            <span>I agree that the network may store and use my details to review this application, and may email me about events, planting sessions, news and anything members should know. I can ask to stop at any time.</span>
           </label>
           {e.consent && <p role="alert" className="text-xs text-error">{e.consent}</p>}
         </div>

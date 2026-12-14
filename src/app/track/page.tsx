@@ -1,11 +1,12 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { PublicShell, PublicHero } from '@/components/layout/PublicChrome';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { Search } from 'lucide-react';
 import { inputClass } from '@/components/forms/Field';
 import { trackReference } from '@/app/actions/public';
+import { useSavedRefs } from '@/lib/saved-refs';
 
 type Step = { label: string; date?: string; active: boolean; done: boolean };
 
@@ -79,10 +80,12 @@ export default function TrackPage() {
   const [error, setError] = useState('');
   const [pending, startTransition] = useTransition();
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = ref.trim();
+  const saved = useSavedRefs();
+
+  const lookup = (value: string) => {
+    const trimmed = value.trim().toUpperCase();
     if (!trimmed) { setError('Enter a reference number'); return; }
+    setRef(trimmed);
     setError('');
     startTransition(async () => {
       const r = await trackReference(trimmed);
@@ -90,6 +93,16 @@ export default function TrackPage() {
       if (!r.found) setError('No request or application found with that reference number. Check the number and try again.');
     });
   };
+
+  const handleSubmit = (e: React.FormEvent) => { e.preventDefault(); lookup(ref); };
+
+  // A link from the email or the join page (/track?ref=APP-000001) opens straight to the result.
+  useEffect(() => {
+    const fromLink = new URLSearchParams(window.location.search).get('ref');
+    if (!fromLink) return;
+    const id = setTimeout(() => lookup(fromLink), 0);
+    return () => clearTimeout(id);
+  }, []);
 
   return (
     <PublicShell mobileBar={false} overlay>
@@ -112,6 +125,15 @@ export default function TrackPage() {
             {pending ? 'Checking…' : 'Check'}
           </button>
         </form>
+
+        {saved.length > 0 && (
+          <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-muted-foreground">Saved on this device:</span>
+            {saved.map((r) => (
+              <button key={r} type="button" onClick={() => lookup(r)} className="rounded-lg border border-primary px-3 py-1 font-mono text-xs font-semibold text-primary hover:bg-accent">{r}</button>
+            ))}
+          </div>
+        )}
 
         {error && <p role="alert" className="mt-4 rounded-lg border border-error/30 bg-error/5 p-3 text-sm text-error">{error}</p>}
 
@@ -147,7 +169,7 @@ export default function TrackPage() {
 
         <p className="mt-6 text-xs text-muted-foreground">
           Reference numbers start with REQ- for seed requests or APP- for membership applications.
-          If you have lost your reference number, please contact us.
+          If you have lost your reference number, check your email for our confirmation or contact us. Tracking by phone number is coming soon.
         </p>
       </main>
     </PublicShell>
