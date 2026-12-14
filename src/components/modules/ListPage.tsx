@@ -117,13 +117,13 @@ export function ListPage({
       {/* Page header */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="font-serif text-2xl font-semibold tracking-tight">{title}</h1>
-          {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
+          <h1 className="text-2xl font-semibold tracking-tight text-white drop-shadow-sm sm:text-3xl">{title}</h1>
+          {description && <p className="mt-1 text-sm text-white/85">{description}</p>}
         </div>
         {createHref && (
           <Link
             href={createHref}
-            className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+            className="atmo-actions rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors"
           >
             {createLabel ?? 'New record'}
           </Link>

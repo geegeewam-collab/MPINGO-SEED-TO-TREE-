@@ -12,6 +12,7 @@ import {
   type NavGroup,
 } from './nav';
 import { MriBadge } from '@/components/brand/Logo';
+import { AppIcon } from '@/components/ui/AppIcon';
 
 /**
  * App-scoped sidebar — the blackwood icon rail.
@@ -78,7 +79,7 @@ export function Sidebar({ role, collapsed, open, onClose, badges = {} }: Sidebar
         aria-label="Main navigation"
         className={cn(
           'fixed inset-y-0 left-0 z-40 flex flex-col border-r transition-all duration-200',
-          'bg-primary-deep text-white/90',
+          'bg-gradient-to-b from-[#2F4A3A] via-[#234031] to-[#17351A] text-white/90',
           // Width
           collapsed ? 'lg:w-[72px]' : 'lg:w-[264px]',
           'w-[264px]',
@@ -91,7 +92,7 @@ export function Sidebar({ role, collapsed, open, onClose, badges = {} }: Sidebar
         {/* Logo bar */}
         <div className="flex h-16 shrink-0 items-center justify-between border-b border-white/10 px-4">
           <Link href="/dashboard" className="flex items-center gap-3" onClick={onClose}>
-            <MriBadge size={36} className="shrink-0" />
+            {currentApp ? <AppIcon slug={currentApp.slug} size={36} /> : <MriBadge size={36} className="shrink-0" />}
             <span className={cn('leading-tight transition-opacity', collapsed && 'lg:hidden')}>
               <span className="block text-sm font-semibold text-white">
                 {currentApp ? currentApp.name : 'Mpingo OS'}

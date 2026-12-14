@@ -6,6 +6,7 @@ import { Bell, MessageCircle, Menu, Search, User, LogOut, Settings } from 'lucid
 import { subscribeQueue, getQueueCount, refreshQueueCount } from '@/lib/offline/db';
 import { OnlineStatus } from '@/components/ui/OnlineStatus';
 import { apps, settingsNav, type NavItem } from './nav';
+import { LAUNCHER_BACKGROUND } from '@/lib/atmosphere';
 
 /**
  * The launcher chrome: full-bleed photo, top bar (menu · WORKSPACE · bell · chat · profile),
@@ -15,12 +16,7 @@ import { apps, settingsNav, type NavItem } from './nav';
  * gradients below (green with sun rays) show instead.
  */
 
-const BG = [
-  'url(/launcher-bg.jpg) center / cover no-repeat',
-  'conic-gradient(from 195deg at 0% 0%, transparent 0deg, rgba(255,243,190,.34) 7deg, transparent 15deg, rgba(255,243,190,.22) 24deg, transparent 34deg, rgba(255,243,190,.16) 46deg, transparent 58deg)',
-  'radial-gradient(ellipse 60% 50% at 0% 0%, rgba(255,240,190,.45), transparent 70%)',
-  'linear-gradient(165deg, #7C9A82 0%, #55725F 50%, #2F4A3A 100%)',
-].join(', ');
+
 
 interface Entry extends NavItem { area: string }
 
@@ -64,7 +60,7 @@ export function LauncherShell({ name, role, userId, children }: { name: string; 
   const close = () => setMenu(null);
 
   return (
-    <div className="relative flex min-h-screen flex-col text-white" style={{ background: BG }}>
+    <div className="relative flex min-h-screen flex-col text-white" style={{ background: LAUNCHER_BACKGROUND }}>
       <div className="pointer-events-none absolute inset-0 bg-black/10" aria-hidden="true" />
 
       <header className="relative z-20 flex h-16 items-center justify-between px-3 sm:px-6">

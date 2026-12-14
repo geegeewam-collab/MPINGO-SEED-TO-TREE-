@@ -8,7 +8,7 @@ export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
 const Card = ({ className, ...props }: CardProps) => (
   <div
     className={cn(
-      "overflow-hidden rounded-2xl border border-black/5 bg-surface text-text-primary",
+      "overflow-hidden rounded-2xl border border-black/5 bg-surface text-text-primary shadow-[0_1px_2px_rgba(16,40,28,.06),0_10px_28px_-14px_rgba(16,40,28,.22)]",
       className
     )}
     {...props}
