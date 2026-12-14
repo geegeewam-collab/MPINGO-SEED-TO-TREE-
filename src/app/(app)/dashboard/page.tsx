@@ -10,12 +10,12 @@ import { AppIcon } from '@/components/ui/AppIcon';
 
 export default function DashboardPage() {
   return (
-    <div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-4">
+    <div className="grid grid-cols-2 gap-x-6 gap-y-14 sm:grid-cols-4">
       {apps.map((app, i) => (
         <Link
           key={app.slug}
           href={app.href}
-          className="group flex flex-col items-center gap-4 outline-none"
+          className="group flex flex-col items-center gap-7 outline-none"
         >
           <AppIcon slug={app.slug} index={i} size={76} />
           <span className="text-base font-medium lowercase tracking-wide text-white drop-shadow-[0_1px_3px_rgba(0,0,0,.45)] transition-transform duration-200 group-hover:-translate-y-0.5 group-focus-visible:underline">

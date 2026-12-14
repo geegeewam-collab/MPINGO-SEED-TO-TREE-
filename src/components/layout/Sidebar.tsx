@@ -92,7 +92,7 @@ export function Sidebar({ role, collapsed, open, onClose, badges = {} }: Sidebar
         {/* Logo bar */}
         <div className="flex h-16 shrink-0 items-center justify-between border-b border-white/10 px-4">
           <Link href="/dashboard" className="flex items-center gap-3" onClick={onClose}>
-            {currentApp ? <AppIcon slug={currentApp.slug} size={36} /> : <MriBadge size={36} className="shrink-0" />}
+            {currentApp ? <AppIcon slug={currentApp.slug} size={36} floating={false} /> : <MriBadge size={36} className="shrink-0" />}
             <span className={cn('leading-tight transition-opacity', collapsed && 'lg:hidden')}>
               <span className="block text-sm font-semibold text-white">
                 {currentApp ? currentApp.name : 'Mpingo OS'}

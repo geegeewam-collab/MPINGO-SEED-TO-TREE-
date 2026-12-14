@@ -85,12 +85,18 @@
   *, ::before, ::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
 
-/* Launcher app icons — slow idle float, staggered via animation-delay */
+/* Launcher app icons — they hover and sway; the ground shadow counter-moves so it stays put,
+   shrinking and fading as the icon rises. Staggered via animation-delay. */
 @keyframes app-icon-float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-3px); }
+  0%, 100% { transform: translateY(0) rotate(-1.2deg); }
+  50% { transform: translateY(-9px) rotate(1.2deg); }
 }
-.app-icon-float { animation: app-icon-float 4.4s ease-in-out infinite; }
+@keyframes app-icon-shadow {
+  0%, 100% { transform: translateY(0) scaleX(1); opacity: .55; }
+  50% { transform: translateY(9px) scaleX(.72); opacity: .25; }
+}
+.app-icon-float { animation: app-icon-float 5.2s ease-in-out infinite; will-change: transform; }
+.app-icon-shadow { animation: app-icon-shadow 5.2s ease-in-out infinite; }
 
 /* Primary actions that sit on the green band at the top of a page become white pills. */
 .atmo-actions .bg-primary,

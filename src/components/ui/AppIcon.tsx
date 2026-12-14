@@ -62,23 +62,26 @@ const STYLES: Record<string, { bg: string; glow: string; glyph: ReactNode }> = {
   },
 };
 
-export function AppIcon({ slug, index = 0, size = 64 }: { slug: string; index?: number; size?: number }) {
+export function AppIcon({ slug, index = 0, size = 64, floating = true }: { slug: string; index?: number; size?: number; floating?: boolean }) {
   const s = STYLES[slug];
   if (!s) return null;
+  const delay = `${index * -1.3}s`;
   return (
     <div
-      className="app-icon-float relative shrink-0 transition-transform duration-300 group-hover:scale-105"
-      style={{ width: size, height: size, animationDelay: `${index * -1.1}s` }}
+      className={`relative shrink-0 transition-transform duration-300 group-hover:scale-110 ${floating ? 'app-icon-float' : ''}`}
+      style={{ width: size, height: size, animationDelay: delay }}
     >
-      {/* coloured glow underneath */}
+      {/* ground shadow: counter-moves so it stays put while the icon rises, shrinking and fading */}
+      {floating ? (
+        <div
+          className="app-icon-shadow pointer-events-none absolute inset-x-[10%] -bottom-3 h-4 rounded-[50%] bg-black/55 blur-md"
+          style={{ animationDelay: delay }}
+          aria-hidden="true"
+        />
+      ) : null}
       <div
-        className="absolute inset-x-2 -bottom-2 h-6 rounded-full opacity-70 blur-lg transition-opacity duration-300 group-hover:opacity-100"
-        style={{ background: s.glow }}
-        aria-hidden="true"
-      />
-      <div
-        className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-[24%] shadow-[0_1px_0_rgba(255,255,255,.5)_inset,0_-6px_12px_rgba(0,0,0,.12)_inset]"
-        style={{ background: s.bg }}
+        className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-[24%] shadow-[0_1px_0_rgba(255,255,255,.55)_inset,0_-6px_12px_rgba(0,0,0,.14)_inset]"
+        style={{ background: s.bg, boxShadow: `0 1px 0 rgba(255,255,255,.55) inset, 0 -6px 12px rgba(0,0,0,.14) inset, 0 ${size * 0.22}px ${size * 0.5}px -${size * 0.12}px ${s.glow}` }}
       >
         {/* gloss */}
         <div className="pointer-events-none absolute -left-1/4 -top-1/2 h-full w-[150%] rotate-[-18deg] bg-gradient-to-b from-white/35 to-transparent" aria-hidden="true" />
