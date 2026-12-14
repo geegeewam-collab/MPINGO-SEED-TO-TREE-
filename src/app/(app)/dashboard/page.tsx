@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import { apps } from '@/components/layout/nav';
+import { AppIcon } from '@/components/ui/AppIcon';
 import { OnlineStatus } from '@/components/ui/OnlineStatus';
 
 /**
@@ -30,9 +31,7 @@ export default function DashboardPage() {
             className="group flex flex-col gap-6 rounded-2xl border border-border bg-surface p-5 transition-all duration-200 hover:border-primary/25 hover:bg-white hover:shadow-sm sm:p-6"
           >
             <div className="flex items-start justify-between">
-              <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${app.colour}`}>
-                <app.icon size={24} strokeWidth={1.75} />
-              </div>
+              <AppIcon slug={app.slug} index={i} size={60} />
               <ArrowUpRight
                 size={18}
                 strokeWidth={1.75}

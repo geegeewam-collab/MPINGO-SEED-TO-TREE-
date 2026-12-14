@@ -84,3 +84,10 @@
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* Launcher app icons — slow idle float, staggered via animation-delay */
+@keyframes app-icon-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+.app-icon-float { animation: app-icon-float 4.4s ease-in-out infinite; }
