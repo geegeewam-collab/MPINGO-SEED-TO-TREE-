@@ -62,20 +62,18 @@ const STYLES: Record<string, { bg: string; glow: string; glyph: ReactNode }> = {
   },
 };
 
-export function AppIcon({ slug, index = 0, size = 64, floating = true }: { slug: string; index?: number; size?: number; floating?: boolean }) {
+export function AppIcon({ slug, size = 64, floating = true }: { slug: string; index?: number; size?: number; floating?: boolean }) {
   const s = STYLES[slug];
   if (!s) return null;
-  const delay = `${index * -1.3}s`;
   return (
     <div
-      className={`relative shrink-0 transition-transform duration-300 group-hover:scale-110 ${floating ? 'app-icon-float' : ''}`}
-      style={{ width: size, height: size, animationDelay: delay }}
+      className={`relative shrink-0 transition-transform duration-300 group-hover:scale-110 `}
+      style={{ width: size, height: size }}
     >
-      {/* ground shadow: counter-moves so it stays put while the icon rises, shrinking and fading */}
+      {/* static ground shadow: gives the lifted, floating feel without any motion */}
       {floating ? (
         <div
-          className="app-icon-shadow pointer-events-none absolute inset-x-[10%] -bottom-3 h-4 rounded-[50%] bg-black/55 blur-md"
-          style={{ animationDelay: delay }}
+          className="pointer-events-none absolute inset-x-[10%] -bottom-3 h-4 rounded-[50%] bg-black/55 blur-md"
           aria-hidden="true"
         />
       ) : null}
