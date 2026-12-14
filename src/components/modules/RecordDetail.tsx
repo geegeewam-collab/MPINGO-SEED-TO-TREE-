@@ -126,9 +126,14 @@ export async function RecordDetail({ slug, id, saved }: { slug: string; id: stri
       )}
 
       {qr && (
-        <div className="flex flex-wrap items-center gap-5 rounded-xl border bg-surface p-5">
-          <div className="h-40 w-40 shrink-0 rounded-lg bg-white p-1" role="img" aria-label="QR code for the public record" dangerouslySetInnerHTML={{ __html: qr.svg }} />
-          <div className="text-sm"><p className="font-medium">Public record QR code</p><p className="mt-1 break-all text-muted-foreground">{qr.url}</p><p className="mt-2 text-xs text-muted-foreground">Anyone with this link sees the approved public summary only.</p></div>
+        <div className="flex flex-col gap-5 rounded-xl border bg-surface p-5 sm:flex-row sm:items-center">
+          <div className="h-40 w-40 shrink-0 rounded-lg border bg-white p-2 [&_svg]:h-full [&_svg]:w-full" role="img" aria-label="QR code for the public record" dangerouslySetInnerHTML={{ __html: qr.svg }} />
+          <div className="min-w-0 flex-1 text-sm">
+            <p className="font-medium">Public record QR code</p>
+            <p className="mt-1 text-xs text-muted-foreground">Anyone with this link sees the approved public summary only.</p>
+            <p className="mt-3 break-all rounded-lg bg-muted/50 px-3 py-2 font-mono text-xs">{qr.url}</p>
+            <a href={qr.url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block rounded-lg border px-3 py-1.5 text-sm font-medium hover:bg-accent">Open public page</a>
+          </div>
         </div>
       )}
       {slug === 'seed-lots' && (

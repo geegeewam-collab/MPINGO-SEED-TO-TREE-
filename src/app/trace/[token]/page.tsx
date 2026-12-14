@@ -6,6 +6,7 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 import { PublicShell } from '@/components/layout/PublicChrome';
 import { MriBadge } from '@/components/brand/Logo';
 import { brand } from '@/lib/brand';
+import { JOURNAL_HERO_BG } from '@/lib/atmosphere';
 
 export const instant = false;
 
@@ -78,56 +79,53 @@ function collectPhotoPaths(t: TraceData): string[] {
   return paths;
 }
 
-/* ---------- Sub-components ---------- */
+/* ---------- Magazine vocabulary (shared with the public journal on the front page) ---------- */
 
-function StageIcon({ completed, icon }: { completed: boolean; icon: string }) {
-  return (
-    <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-lg ${
-      completed
-        ? 'bg-primary text-white shadow-sm shadow-primary/25'
-        : 'border-2 border-dashed border-muted-foreground/30 text-muted-foreground/40'
-    }`}>
-      {icon}
-    </div>
-  );
-}
+const kicker = 'text-[11px] font-medium uppercase tracking-[0.18em]';
 
-function TimelineConnector({ completed }: { completed: boolean }) {
-  return (
-    <div className={`ml-5 w-px grow ${
-      completed ? 'bg-primary/30' : 'border-l border-dashed border-muted-foreground/20'
-    }`} style={{ minHeight: '1.5rem' }} />
-  );
-}
-
-function PhotoStrip({ photos, urlMap }: { photos: Photo[]; urlMap: Map<string, string> }) {
-  const resolved = photos.filter(p => urlMap.has(p.storage_path));
+function PhotoFigures({ photos, urlMap, caption }: { photos: Photo[]; urlMap: Map<string, string>; caption?: string }) {
+  const resolved = photos.filter((p) => urlMap.has(p.storage_path));
   if (resolved.length === 0) return null;
   return (
-    <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+    <div className="mt-5 grid grid-cols-2 gap-3">
       {resolved.map((p, i) => (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          key={i}
-          src={urlMap.get(p.storage_path)!}
-          alt={p.caption || 'Evidence photograph'}
-          className="h-28 w-auto min-w-[7rem] rounded-xl border object-cover sm:h-36"
-        />
+        <figure key={i}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={urlMap.get(p.storage_path)!} alt={p.caption || caption || 'Evidence photograph'} className="aspect-[4/3] w-full object-cover" />
+          <figcaption className="mt-1.5 text-xs text-muted-foreground">{p.caption || caption || 'Evidence photograph'}</figcaption>
+        </figure>
       ))}
     </div>
   );
 }
 
-function StatCard({ label, value, unit }: { label: string; value: string; unit?: string }) {
+/** One chapter of the story: number and title in the margin, the record beside it. */
+function Chapter({ n, title, done, children }: { n: string; title: string; done: boolean; children: React.ReactNode }) {
   return (
-    <div className="text-center">
-      <p className="text-2xl font-semibold text-primary sm:text-3xl">{value}</p>
-      <p className="mt-0.5 text-xs text-muted-foreground">
-        {unit ? `${unit} ` : ''}{label}
-      </p>
-    </div>
+    <section aria-label={title} className="grid gap-4 border-t border-primary-deep/25 py-8 md:grid-cols-[11rem_1fr] md:gap-10">
+      <div>
+        <p className={`${kicker} ${done ? 'text-primary' : 'text-muted-foreground'}`}>{n}{done ? '' : ' · Not yet'}</p>
+        <h2 className={`mt-2 font-serif text-2xl leading-tight ${done ? 'text-foreground' : 'text-muted-foreground'}`}>{title}</h2>
+      </div>
+      <div className="min-w-0">{children}</div>
+    </section>
   );
 }
+
+function Facts({ rows }: { rows: [string, React.ReactNode][] }) {
+  return (
+    <dl className="divide-y divide-primary-deep/15 border-y border-primary-deep/15">
+      {rows.map(([k, v]) => (
+        <div key={k} className="flex items-baseline justify-between gap-6 py-2.5">
+          <dt className="text-sm text-muted-foreground">{k}</dt>
+          <dd className="text-right font-serif text-lg">{v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+const Pending = ({ children }: { children: React.ReactNode }) => <p className="font-serif text-lg italic leading-relaxed text-muted-foreground">{children}</p>;
 
 /* ---------- Page ---------- */
 
@@ -148,330 +146,161 @@ export default async function PublicTracePage({ params }: { params: Promise<{ to
     for (const s of signed ?? []) if (s.signedUrl && s.path) urlMap.set(s.path, s.signedUrl);
   }
 
-  // --- Determine which stages have data ---
   const hasCollection = !!t.collection;
   const hasNursery = t.nursery.length > 0;
   const hasDistribution = t.distributions.length > 0;
   const hasPlanting = t.plantings.length > 0;
-  const hasSurvival = t.plantings.some(p => p.latest_survival);
-  
+  const hasSurvival = t.plantings.some((p) => p.latest_survival);
+  const isKg = t.unit === 'kg';
+  const treeCount = t.stats.total_source_trees;
+  const standfirst = `${fmtNum(t.quantity)} ${isKg ? 'kg of seed' : 'seeds'} gathered from ${treeCount === 1 ? 'one source tree' : `${fmtNum(treeCount)} source trees`}${t.collection?.county ? ` in ${t.collection.county}` : ''}, recorded step by step by ${brand.name}.`;
+
   return (
     <PublicShell mobileBar={false} overlay>
-      <main className="min-h-screen">
-        {/* ═══ Hero ═══ */}
-        <header className="bg-primary-deep px-4 pb-10 pt-24 text-white">
-          <div className="mx-auto max-w-xl">
+      <main>
+        {/* ═══ Cover ═══ */}
+        <header className="text-white" style={{ background: JOURNAL_HERO_BG }}>
+          <div className="mx-auto max-w-4xl px-4 pb-12 pt-28 sm:px-6 sm:pb-16 sm:pt-32">
             <div className="flex items-center gap-3">
-              <MriBadge size={40} className="ring-1 ring-white/20" />
-              <div>
-                <p className="text-xs font-medium uppercase tracking-wider opacity-70">Seed Provenance Record</p>
-                <p className="text-xs opacity-50">{brand.name}</p>
-              </div>
+              <MriBadge size={36} className="ring-1 ring-white/20" />
+              <p className={`${kicker} text-[#A6DC5A]`}>Seed provenance record &middot; {brand.name}</p>
             </div>
-
-            <div className="mt-6">
-              <p className="font-serif text-sm italic opacity-60">{t.species}</p>
-              <h1 className="mt-1 font-serif text-3xl font-semibold tracking-tight sm:text-4xl">
-                {t.reference}
-              </h1>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <StatusBadge value={t.status} />
-                {hasSurvival && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-medium">
-                    <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-                    Survival check verified
-                  </span>
-                )}
-              </div>
+            <p className="mt-8 font-serif text-xl italic text-white/70">{t.species}</p>
+            <h1 className="mt-1 font-serif text-[clamp(2.6rem,10vw,5.5rem)] font-light leading-[0.95] tracking-tight">{t.reference}</h1>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <StatusBadge value={t.status} />
+              {hasSurvival && <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-medium">Survival check verified</span>}
             </div>
-
-            {/* Stats row */}
-            <div className="mt-8 grid grid-cols-3 gap-4 rounded-2xl bg-white/10 px-4 py-5 backdrop-blur-sm">
-              <StatCard label="seeds collected" value={fmtNum(t.quantity)} />
-              <StatCard label="source trees" value={fmtNum(t.stats.total_source_trees)} />
-              <StatCard label="seedlings grown" value={fmtNum(t.stats.total_seedlings_produced)} />
-            </div>
+            <p className="mt-6 max-w-2xl font-serif text-lg leading-relaxed text-white/85 sm:text-xl">{standfirst}</p>
           </div>
         </header>
 
-        {/* ═══ Timeline ═══ */}
-        <section className="px-4 pb-16 pt-10">
-          <div className="mx-auto max-w-xl">
-            <h2 className="mb-8 text-center font-serif text-xl text-muted-foreground">
-              Restoration journey
-            </h2>
-
-            <div className="space-y-0">
-              {/* --- Stage 1: Seed Collection --- */}
-              <div className="flex gap-4">
-                <div className="flex flex-col items-center">
-                  <StageIcon completed={hasCollection} icon="🌱" />
-                  <TimelineConnector completed={hasCollection} />
-                </div>
-                <div className="pb-8 pt-1.5">
-                  <h3 className="font-semibold leading-tight">Seed Collection</h3>
-                  {hasCollection ? (
-                    <div className="mt-2 rounded-2xl border bg-surface p-4">
-                      <dl className="space-y-2 text-sm">
-                        <div className="flex justify-between gap-4">
-                          <dt className="text-muted-foreground">Date</dt>
-                          <dd className="text-right font-medium">{fmtDate(t.collection!.collection_date)}</dd>
-                        </div>
-                        {t.collection!.county && (
-                          <div className="flex justify-between gap-4">
-                            <dt className="text-muted-foreground">County</dt>
-                            <dd className="text-right font-medium">{t.collection!.county}</dd>
-                          </div>
-                        )}
-                        {t.collection!.method && (
-                          <div className="flex justify-between gap-4">
-                            <dt className="text-muted-foreground">Method</dt>
-                            <dd className="text-right font-medium capitalize">{t.collection!.method.replace(/_/g, ' ')}</dd>
-                          </div>
-                        )}
-                        {t.source_trees.length > 0 && (
-                          <div className="flex justify-between gap-4">
-                            <dt className="text-muted-foreground">Source trees</dt>
-                            <dd className="text-right font-medium">{t.source_trees.length} recorded</dd>
-                          </div>
-                        )}
-                        {t.collection!.quantity && (
-                          <div className="flex justify-between gap-4">
-                            <dt className="text-muted-foreground">Quantity</dt>
-                            <dd className="text-right font-medium">
-                              {fmtNum(t.collection!.quantity)} {t.collection!.unit}
-                            </dd>
-                          </div>
-                        )}
-                      </dl>
-                      <PhotoStrip photos={t.collection!.photos} urlMap={urlMap} />
-                      {t.seed_lot_photos.length > 0 && (
-                        <>
-                          <p className="mt-3 text-xs font-medium text-muted-foreground">Seed lot evidence</p>
-                          <PhotoStrip photos={t.seed_lot_photos} urlMap={urlMap} />
-                        </>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="mt-2 rounded-2xl border border-dashed p-4">
-                      <p className="text-sm text-muted-foreground">
-                        {t.collection_date
-                          ? `Collected on ${fmtDate(t.collection_date)}: ${fmtNum(t.quantity)} ${t.unit}`
-                          : 'Collection details have not been published yet.'}
-                      </p>
-                    </div>
-                  )}
-                </div>
+        {/* ═══ At a glance ═══ */}
+        <section aria-label="At a glance" className="bg-[#CFE3C8]">
+          <dl className="mx-auto grid max-w-4xl grid-cols-3 gap-4 px-4 py-8 sm:px-6">
+            {[
+              [fmtNum(t.quantity), isKg ? 'kg of seed collected' : 'seeds collected'],
+              [fmtNum(treeCount), treeCount === 1 ? 'source tree' : 'source trees'],
+              [fmtNum(t.stats.total_seedlings_produced), 'seedlings grown'],
+            ].map(([v, l]) => (
+              <div key={l}>
+                <dd className="font-serif text-4xl font-light leading-none text-primary-deep sm:text-5xl">{v}</dd>
+                <dt className={`${kicker} mt-2 text-primary-deep/70`}>{l}</dt>
               </div>
-
-              {/* --- Stage 2: Nursery --- */}
-              <div className="flex gap-4">
-                <div className="flex flex-col items-center">
-                  <StageIcon completed={hasNursery} icon="🌿" />
-                  <TimelineConnector completed={hasNursery} />
-                </div>
-                <div className="pb-8 pt-1.5">
-                  <h3 className="font-semibold leading-tight">Nursery Production</h3>
-                  {hasNursery ? (
-                    <div className="mt-2 space-y-3">
-                      {t.nursery.map((nb, i) => (
-                        <div key={i} className="rounded-2xl border bg-surface p-4">
-                          <p className="text-sm font-medium">{nb.nursery_name}</p>
-                          {nb.nursery_county && (
-                            <p className="text-xs text-muted-foreground">{nb.nursery_county} County</p>
-                          )}
-                          <dl className="mt-2 space-y-2 text-sm">
-                            {nb.seeds_sown != null && (
-                              <div className="flex justify-between gap-4">
-                                <dt className="text-muted-foreground">Seeds sown</dt>
-                                <dd className="text-right font-medium">{fmtNum(nb.seeds_sown)}</dd>
-                              </div>
-                            )}
-                            {nb.seedlings_produced != null && (
-                              <div className="flex justify-between gap-4">
-                                <dt className="text-muted-foreground">Seedlings produced</dt>
-                                <dd className="text-right font-medium">{fmtNum(nb.seedlings_produced)}</dd>
-                              </div>
-                            )}
-                            {nb.creation_date && (
-                              <div className="flex justify-between gap-4">
-                                <dt className="text-muted-foreground">Started</dt>
-                                <dd className="text-right font-medium">{fmtDate(nb.creation_date)}</dd>
-                              </div>
-                            )}
-                          </dl>
-                          <PhotoStrip photos={nb.photos} urlMap={urlMap} />
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="mt-2 rounded-2xl border border-dashed p-4">
-                      <p className="text-sm text-muted-foreground">Seedlings have not yet been grown from this seed lot.</p>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* --- Stage 3: Distribution --- */}
-              <div className="flex gap-4">
-                <div className="flex flex-col items-center">
-                  <StageIcon completed={hasDistribution} icon="🚛" />
-                  <TimelineConnector completed={hasDistribution} />
-                </div>
-                <div className="pb-8 pt-1.5">
-                  <h3 className="font-semibold leading-tight">Distribution</h3>
-                  {hasDistribution ? (
-                    <div className="mt-2 space-y-3">
-                      {t.distributions.map((d, i) => (
-                        <div key={i} className="rounded-2xl border bg-surface p-4">
-                          <dl className="space-y-2 text-sm">
-                            <div className="flex justify-between gap-4">
-                              <dt className="text-muted-foreground">Quantity</dt>
-                              <dd className="text-right font-medium">{fmtNum(d.quantity)} {d.unit}</dd>
-                            </div>
-                            {d.dispatch_date && (
-                              <div className="flex justify-between gap-4">
-                                <dt className="text-muted-foreground">Dispatched</dt>
-                                <dd className="text-right font-medium">{fmtDate(d.dispatch_date)}</dd>
-                              </div>
-                            )}
-                            {d.site_name && (
-                              <div className="flex justify-between gap-4">
-                                <dt className="text-muted-foreground">Destination</dt>
-                                <dd className="text-right font-medium">{d.site_name}{d.site_county ? `, ${d.site_county}` : ''}</dd>
-                              </div>
-                            )}
-                            <div className="flex justify-between gap-4">
-                              <dt className="text-muted-foreground">Status</dt>
-                              <dd className="text-right"><StatusBadge value={d.status} /></dd>
-                            </div>
-                          </dl>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="mt-2 rounded-2xl border border-dashed p-4">
-                      <p className="text-sm text-muted-foreground">Seedlings have not yet been distributed for planting.</p>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* --- Stage 4: Planting --- */}
-              <div className="flex gap-4">
-                <div className="flex flex-col items-center">
-                  <StageIcon completed={hasPlanting} icon="🌳" />
-                  <TimelineConnector completed={hasPlanting && hasSurvival} />
-                </div>
-                <div className="pb-8 pt-1.5">
-                  <h3 className="font-semibold leading-tight">Planting</h3>
-                  {hasPlanting ? (
-                    <div className="mt-2 space-y-3">
-                      {t.plantings.map((p, i) => (
-                        <div key={i} className="rounded-2xl border bg-surface p-4">
-                          <dl className="space-y-2 text-sm">
-                            <div className="flex justify-between gap-4">
-                              <dt className="text-muted-foreground">Trees planted <span className="text-xs">(reported by grower)</span></dt>
-                              <dd className="text-right font-medium">{fmtNum(p.quantity_planted)}</dd>
-                            </div>
-                            {p.planting_date && (
-                              <div className="flex justify-between gap-4">
-                                <dt className="text-muted-foreground">Planted</dt>
-                                <dd className="text-right font-medium">{fmtDate(p.planting_date)}</dd>
-                              </div>
-                            )}
-                            {p.site_name && (
-                              <div className="flex justify-between gap-4">
-                                <dt className="text-muted-foreground">Site</dt>
-                                <dd className="text-right font-medium">{p.site_name}{p.site_county ? `, ${p.site_county}` : ''}</dd>
-                              </div>
-                            )}
-                          </dl>
-                          <PhotoStrip photos={p.photos} urlMap={urlMap} />
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="mt-2 rounded-2xl border border-dashed p-4">
-                      <p className="text-sm text-muted-foreground">Trees have not yet been planted from this seed lot.</p>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* --- Stage 5: Survival Monitoring --- */}
-              <div className="flex gap-4">
-                <div className="flex flex-col items-center">
-                  <StageIcon completed={hasSurvival} icon="📊" />
-                </div>
-                <div className="pt-1.5">
-                  <h3 className="font-semibold leading-tight">Survival Monitoring</h3>
-                  {hasSurvival ? (
-                    <div className="mt-2 space-y-3">
-                      {t.plantings.filter(p => p.latest_survival).map((p, i) => (
-                        <div key={i} className="rounded-2xl border bg-surface p-4">
-                          {p.site_name && (
-                            <p className="mb-2 text-xs font-medium text-muted-foreground">{p.site_name}</p>
-                          )}
-                          {(() => {
-                            const c = p.latest_survival!;
-                            const m = calculateSurvivalMetrics(p.quantity_planted, c.alive, c.dead, c.unresolved, c.uninspected);
-                            const pct = (n: number | null) => (n == null ? 'n/a' : `${Math.round(n)}%`);
-                            return (
-                              <>
-                                <dl className="space-y-2 text-sm">
-                                  <div className="flex justify-between gap-4">
-                                    <dt className="text-muted-foreground">Field check</dt>
-                                    <dd className="text-right font-medium">{fmtDate(c.inspection_date)}</dd>
-                                  </div>
-                                  <div className="flex justify-between gap-4">
-                                    <dt className="text-muted-foreground">Alive among trees classified</dt>
-                                    <dd className="text-right font-semibold text-primary">{pct(m.survivalAmongClassified)}</dd>
-                                  </div>
-                                  <div className="flex justify-between gap-4">
-                                    <dt className="text-muted-foreground">Trees assessed</dt>
-                                    <dd className="text-right font-medium">{pct(m.assessmentCoverage)} of those planted</dd>
-                                  </div>
-                                </dl>
-                                <p className="mt-3 text-xs text-muted-foreground">
-                                  {fmtNum(c.alive)} alive, {fmtNum(c.dead)} dead, {fmtNum(c.unresolved)} could not be confirmed, {fmtNum(c.uninspected)} not inspected.
-                                  Reviewed by a second person before publication.
-                                </p>
-                              </>
-                            );
-                          })()}
-                          <PhotoStrip photos={p.latest_survival!.photos} urlMap={urlMap} />
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="mt-2 rounded-2xl border border-dashed p-4">
-                      <p className="text-sm text-muted-foreground">No verified survival checks have been published yet.</p>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
+            ))}
+          </dl>
         </section>
 
-        {/* ═══ Trust Footer ═══ */}
-        <footer className="border-t bg-surface px-4 py-8">
-          <div className="mx-auto flex max-w-xl flex-col items-center gap-3 text-center">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-white">
-              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-              </svg>
-            </div>
-            <div>
-              <p className="text-sm font-semibold">What this page shows</p>
-              <p className="mt-1 max-w-sm text-xs text-muted-foreground">
-                Seed, nursery and planting figures are recorded by {brand.name} and its growers. Survival results appear only after
-                a second person has reviewed the field check. Exact places are never published, to protect source trees and growers.
-              </p>
-            </div>
-          </div>
-        </footer>
+        {/* ═══ The story, chapter by chapter ═══ */}
+        <div className="mx-auto max-w-4xl px-4 pb-6 pt-4 sm:px-6">
+          <Chapter n="01" title="The seed" done={hasCollection}>
+            {hasCollection ? (
+              <>
+                <Facts rows={[
+                  ['Collected', fmtDate(t.collection!.collection_date)],
+                  ...(t.collection!.county ? [['County', t.collection!.county] as [string, React.ReactNode]] : []),
+                  ...(t.collection!.method ? [['Method', <span key="m" className="capitalize">{t.collection!.method!.replace(/_/g, ' ')}</span>] as [string, React.ReactNode]] : []),
+                  ...(t.source_trees.length > 0 ? [['Source trees', `${t.source_trees.length} recorded`] as [string, React.ReactNode]] : []),
+                  ...(t.collection!.quantity ? [['Quantity', `${fmtNum(t.collection!.quantity!)} ${t.collection!.unit ?? ''}`] as [string, React.ReactNode]] : []),
+                ]} />
+                <PhotoFigures photos={t.collection!.photos} urlMap={urlMap} caption="Seed collection" />
+                <PhotoFigures photos={t.seed_lot_photos} urlMap={urlMap} caption="Seed lot evidence" />
+              </>
+            ) : (
+              <>
+                <Pending>{t.collection_date ? `Collected on ${fmtDate(t.collection_date)}: ${fmtNum(t.quantity)} ${t.unit}.` : 'Collection details have not been published yet.'}</Pending>
+                <PhotoFigures photos={t.seed_lot_photos} urlMap={urlMap} caption="Seed lot evidence" />
+              </>
+            )}
+          </Chapter>
+
+          <Chapter n="02" title="The nursery" done={hasNursery}>
+            {hasNursery ? (
+              <div className="space-y-8">
+                {t.nursery.map((nb, i) => (
+                  <div key={i}>
+                    <p className="font-serif text-xl">{nb.nursery_name}</p>
+                    {nb.nursery_county && <p className={`${kicker} mt-1 text-muted-foreground`}>{nb.nursery_county} County</p>}
+                    <div className="mt-3">
+                      <Facts rows={[
+                        ...(nb.seeds_sown != null ? [['Seeds sown', fmtNum(nb.seeds_sown)] as [string, React.ReactNode]] : []),
+                        ...(nb.seedlings_produced != null ? [['Seedlings produced', fmtNum(nb.seedlings_produced)] as [string, React.ReactNode]] : []),
+                        ...(nb.creation_date ? [['Started', fmtDate(nb.creation_date)] as [string, React.ReactNode]] : []),
+                      ]} />
+                    </div>
+                    <PhotoFigures photos={nb.photos} urlMap={urlMap} caption="Nursery" />
+                  </div>
+                ))}
+              </div>
+            ) : <Pending>Seedlings have not yet been grown from this seed lot.</Pending>}
+          </Chapter>
+
+          <Chapter n="03" title="On the road" done={hasDistribution}>
+            {hasDistribution ? (
+              <div className="space-y-8">
+                {t.distributions.map((d, i) => (
+                  <Facts key={i} rows={[
+                    ['Seedlings sent', `${fmtNum(d.quantity)} ${d.unit}`],
+                    ...(d.dispatch_date ? [['Dispatched', fmtDate(d.dispatch_date)] as [string, React.ReactNode]] : []),
+                    ...(d.site_name ? [['Destination', `${d.site_name}${d.site_county ? `, ${d.site_county}` : ''}`] as [string, React.ReactNode]] : []),
+                    ['Status', <StatusBadge key="s" value={d.status} />],
+                  ]} />
+                ))}
+              </div>
+            ) : <Pending>Seedlings have not yet been distributed for planting.</Pending>}
+          </Chapter>
+
+          <Chapter n="04" title="In the ground" done={hasPlanting}>
+            {hasPlanting ? (
+              <div className="space-y-8">
+                {t.plantings.map((p, i) => (
+                  <div key={i}>
+                    <Facts rows={[
+                      ['Trees planted (reported by grower)', fmtNum(p.quantity_planted)],
+                      ...(p.planting_date ? [['Planted', fmtDate(p.planting_date)] as [string, React.ReactNode]] : []),
+                      ...(p.site_name ? [['Site', `${p.site_name}${p.site_county ? `, ${p.site_county}` : ''}`] as [string, React.ReactNode]] : []),
+                    ]} />
+                    <PhotoFigures photos={p.photos} urlMap={urlMap} caption="Planting" />
+                  </div>
+                ))}
+              </div>
+            ) : <Pending>Trees have not yet been planted from this seed lot.</Pending>}
+          </Chapter>
+
+          <Chapter n="05" title="Did they survive?" done={hasSurvival}>
+            {hasSurvival ? (
+              <div className="space-y-8">
+                {t.plantings.filter((p) => p.latest_survival).map((p, i) => {
+                  const c = p.latest_survival!;
+                  const m = calculateSurvivalMetrics(p.quantity_planted, c.alive, c.dead, c.unresolved, c.uninspected);
+                  const pct = (n: number | null) => (n == null ? 'n/a' : `${Math.round(n)}%`);
+                  return (
+                    <div key={i}>
+                      {p.site_name && <p className={`${kicker} mb-2 text-muted-foreground`}>{p.site_name}</p>}
+                      <p className="font-serif text-6xl font-light leading-none text-primary-deep">{pct(m.survivalAmongClassified)}</p>
+                      <p className="mt-2 text-sm text-muted-foreground">alive among the trees that could be classified at the field check on {fmtDate(c.inspection_date)}</p>
+                      <div className="mt-4">
+                        <Facts rows={[['Trees assessed', `${pct(m.assessmentCoverage)} of those planted`]]} />
+                      </div>
+                      <p className="mt-3 text-xs text-muted-foreground">
+                        {fmtNum(c.alive)} alive, {fmtNum(c.dead)} dead, {fmtNum(c.unresolved)} could not be confirmed, {fmtNum(c.uninspected)} not inspected. Reviewed by a second person before publication.
+                      </p>
+                      <PhotoFigures photos={c.photos} urlMap={urlMap} caption="Field check" />
+                    </div>
+                  );
+                })}
+              </div>
+            ) : <Pending>No verified survival checks have been published yet.</Pending>}
+          </Chapter>
+
+          {/* Colophon */}
+          <footer className="border-t border-primary-deep/25 py-8">
+            <p className={`${kicker} text-primary`}>About this record</p>
+            <p className="mt-3 max-w-2xl font-serif text-base leading-relaxed text-foreground/80">
+              Seed, nursery and planting figures are recorded by {brand.name} and its growers. Survival results appear only after a second person has reviewed the field check. Exact places are never published, to protect source trees and growers.
+            </p>
+          </footer>
+        </div>
       </main>
     </PublicShell>
   );
