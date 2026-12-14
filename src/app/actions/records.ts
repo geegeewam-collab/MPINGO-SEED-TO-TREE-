@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
-import { getModule, COORD_BOX, type FieldDef } from '@/lib/modules';
+import { checkSeedQuantities, getModule, COORD_BOX, type FieldDef } from '@/lib/modules';
 import type { FormState } from './public';
 import { sendEmail, sendSms, describe, type SendResult } from '@/lib/notify';
 
@@ -25,7 +25,7 @@ function fieldSchema(f: FieldDef): z.ZodTypeAny {
   const label = f.label.toLowerCase();
   let s: z.ZodTypeAny;
   if (f.type === 'int') s = z.coerce.number({ error: `Enter ${label}` }).int('Use a whole number').min(f.min ?? 0, `Must be at least ${f.min ?? 0}`);
-  else if (f.type === 'number') s = z.coerce.number({ error: `Enter ${label}` });
+  else if (f.type === 'number') { const n = z.coerce.number({ error: `Enter ${label}` }); s = f.min !== undefined ? n.min(f.min, `Must be at least ${f.min}`) : n; }
   else if (f.type === 'url') s = z.string({ error: `Enter ${label}` }).trim().max(500).refine((v) => /^https:\/\/[^\s]+$/.test(v), 'Enter a web address starting with https://');
   else if (f.type === 'date') s = z.string({ error: `Enter ${label}` }).regex(/^\d{4}-\d{2}-\d{2}$/, 'Enter a valid date');
   else if (f.type === 'relation') s = z.string({ error: `Choose ${label}` }).uuid('Choose an option from the list');
@@ -67,6 +67,7 @@ export async function createRecord(slug: string, _prev: FormState, formData: For
   if (coords.error) Object.assign(errors, coords.error);
   const sources = formData.getAll('sources').map(String);
   if (def.sources && !z.array(UUID).min(1).safeParse(sources).success) errors.sources = 'Choose at least one mother tree';
+  if (parsed.success) Object.assign(errors, checkSeedQuantities(def.slug, parsed.data.unit_of_measurement, parsed.data));
   if (def.slug === 'groves' && raw.slug && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(String(raw.slug))) errors.slug = 'Use lowercase letters, numbers and single hyphens only';
   if (!parsed.success || Object.keys(errors).length) return fail('Please check the highlighted fields.', errors);
 
@@ -148,7 +149,11 @@ export async function transitionRecord(_prev: FormState, formData: FormData): Pr
   if (!t.roles.includes(role)) return fail('Your role cannot make this change.');
   if (t.needsNotes && notes.length < 3) return fail('Please add a short note explaining this decision.', { notes: 'A note is required' });
 
-  if (def.slug === 'distributions' && to === 'dispatched') {
+  if (def.slug === 'allocations' && to === 'confirmed') {
+    // Nursery operators may only confirm their own nursery's seed, so this goes through a checked database function.
+    const { error: e } = await supabase.rpc('confirm_seed_allocation', { p_allocation_id: id });
+    if (e) return fail(friendly(e));
+  } else if (def.slug === 'distributions' && to === 'dispatched') {
     const { error: e } = await supabase.rpc('dispatch_nursery_batch', { p_distribution_id: id, p_responsible_user: user.id });
     if (e) return fail(friendly(e));
   } else {
@@ -158,6 +163,7 @@ export async function transitionRecord(_prev: FormState, formData: FormData): Pr
     if (def.notesColumn && notes) patch[def.notesColumn] = notes;
     if (def.reviewerColumn) patch[def.reviewerColumn] = user.id;
     if (def.slug === 'distributions' && to === 'received') patch.receipt_date = new Date().toISOString();
+    if (def.slug === 'seed-lots' && to === 'received') Object.assign(patch, { received_by: user.id, ...(r.date_received ? {} : { date_received: new Date().toISOString().slice(0, 10) }) });
     const { data: upd, error: e } = await supabase.from(def.table).update(patch).eq('id', id).select('id');
     if (e) return fail(friendly(e));
     if (!upd || upd.length === 0) return fail('The change was not saved. You may not have permission, or the record changed. Refresh and try again.');
@@ -211,6 +217,7 @@ export async function updateRecord(slug: string, id: string, _prev: FormState, f
   const coords = def.coords ? parseCoords(raw) : { value: {} as Row, error: undefined };
   if (coords.error) Object.assign(errors, coords.error);
   if (def.slug === 'groves' && raw.slug && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(String(raw.slug))) errors.slug = 'Use lowercase letters, numbers and single hyphens only';
+  if (parsed.success) Object.assign(errors, checkSeedQuantities(def.slug, parsed.data.unit_of_measurement ?? current.unit_of_measurement, parsed.data));
   if (!parsed.success || Object.keys(errors).length) return fail('Please check the highlighted fields.', errors);
 
   const patch: Row = { ...coords.value };

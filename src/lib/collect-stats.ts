@@ -15,6 +15,8 @@ export const WAIT_UNALLOCATED_DAYS = 30;
 export const WAIT_COLLECTION_UNREGISTERED_DAYS = 3;
 export const WAIT_ALLOCATION_UNCONFIRMED_DAYS = 7;
 
+export const round3 = (n: number) => Math.round(n * 1000) / 1000;
+
 export function unitOf(v: unknown): Unit {
   return v === 'kg' ? 'kg' : 'seeds';
 }
@@ -26,6 +28,9 @@ export function sumByUnit<T>(rows: T[], qty: (r: T) => unknown, unit: (r: T) => 
     const n = Number(qty(r));
     if (Number.isFinite(n) && n > 0) t[unitOf(unit(r))] += n;
   }
+  // Kilograms carry decimals; round away floating-point noise such as 0.1 + 0.2.
+  t.kg = round3(t.kg);
+  t.seeds = round3(t.seeds);
   return t;
 }
 

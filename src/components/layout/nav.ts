@@ -65,7 +65,7 @@ export const apps: AppDef[] = [
           { title: 'Mother Trees', href: '/provenance/mother-trees', icon: TreeDeciduous, roles: FIELD },
           { title: 'Seed Collections', href: '/provenance/seed-collections', icon: ShoppingBasket, roles: FIELD },
           { title: 'Seed Lots', href: '/provenance/seed-lots', icon: Package, roles: FIELD },
-          { title: 'Seed Allocations', href: '/provenance/allocations', icon: Send, roles: FIELD },
+          { title: 'Seed Allocations', href: '/provenance/allocations', icon: Send, roles: [...FIELD, 'nursery_operator'] },
         ],
       },
     ],

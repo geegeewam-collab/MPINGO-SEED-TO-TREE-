@@ -42,3 +42,25 @@ describe('collect stats', () => {
     expect(plural(3, 'seed lot')).toBe('3 seed lots');
   });
 });
+
+import { checkSeedQuantities } from '@/lib/modules';
+import { round3 } from '@/lib/collect-stats';
+
+describe('decimal quantities', () => {
+  it('allows decimals for kg but only whole numbers for seeds', () => {
+    expect(checkSeedQuantities('seed-lots', 'kg', { initial_quantity: 2.5 })).toEqual({});
+    expect(checkSeedQuantities('seed-lots', 'seeds', { initial_quantity: 2.5 }).initial_quantity).toMatch(/whole numbers/);
+    expect(checkSeedQuantities('allocations', 'seeds', { quantity_allocated: 400 })).toEqual({});
+  });
+
+  it('rejects more than 3 decimal places and ignores blanks', () => {
+    expect(checkSeedQuantities('seed-collections', 'kg', { estimated_quantity: 1.2345 }).estimated_quantity).toMatch(/3 decimal/);
+    expect(checkSeedQuantities('seed-lots', 'kg', { initial_quantity: 1.25, quantity_received: '' })).toEqual({});
+    expect(checkSeedQuantities('mother-trees', 'kg', { anything: 1.2345 })).toEqual({});
+  });
+
+  it('sums kg without floating-point noise', () => {
+    expect(sumByUnit([{ q: 0.1 }, { q: 0.2 }], (r) => r.q, () => 'kg').kg).toBe(0.3);
+    expect(round3(0.1 + 0.2)).toBe(0.3);
+  });
+});

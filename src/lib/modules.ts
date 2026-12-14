@@ -97,7 +97,7 @@ export const MODULES: ModuleDef[] = [
       { name: 'collector_name', label: 'Collector', type: 'text', required: true },
       { name: 'collection_location', label: 'Collection place', type: 'text', required: true },
       COUNTY_FIELD,
-      { name: 'estimated_quantity', label: 'Estimated quantity', type: 'int', required: true, min: 1 },
+      { name: 'estimated_quantity', label: 'Estimated quantity', type: 'number', required: true, min: 0.001, hint: 'Whole number for seeds. Kilograms can have decimals, for example 2.5.' },
       { name: 'unit_of_measurement', label: 'Unit', type: 'select', required: true, options: [{ value: 'seeds', label: 'Number of seeds' }, { value: 'kg', label: 'kg of seed' }] },
       { name: 'seed_maturity', label: 'Maturity observations', type: 'text', hint: 'Seed maturity and quality notes from the field.' },
       { name: 'collection_method', label: 'Collection method', type: 'select', options: [
@@ -122,9 +122,9 @@ export const MODULES: ModuleDef[] = [
       { name: 'collection_id', label: 'Source collection', type: 'relation', relation: 'seed-collections', hint: 'The seed collection this lot came from.' },
       { name: 'collection_date', label: 'Collection date', type: 'date', required: true },
       { name: 'collection_location', label: 'Collection place', type: 'text', required: true, hint: 'Internal only. The public trace page does not show this.' },
-      { name: 'initial_quantity', label: 'Initial quantity', type: 'int', required: true, min: 1 },
-      { name: 'current_quantity', label: 'Available quantity', type: 'int', hint: 'Starts equal to the initial quantity and is updated automatically as seed is allocated.' },
-      { name: 'quantity_received', label: 'Quantity received', type: 'int', hint: 'Actual quantity physically received (may differ from initial).' },
+      { name: 'initial_quantity', label: 'Initial quantity', type: 'number', required: true, min: 0.001, hint: 'Whole number for seeds. Kilograms can have decimals, for example 2.5.' },
+      { name: 'current_quantity', label: 'Available quantity', type: 'number', hint: 'Starts equal to the initial quantity and is updated automatically as seed is allocated.' },
+      { name: 'quantity_received', label: 'Quantity received', type: 'number', min: 0, hint: 'Actual quantity physically received (may differ from initial).' },
       { name: 'date_received', label: 'Date received', type: 'date' },
       { name: 'unit_of_measurement', label: 'Unit', type: 'select', required: true, options: [{ value: 'kg', label: 'kg of seed' }, { value: 'seeds', label: 'Number of seeds' }] },
       { name: 'storage_location', label: 'Storage location', type: 'text', hint: 'Where the seeds are physically stored.' },
@@ -142,7 +142,7 @@ export const MODULES: ModuleDef[] = [
     fields: [
       { name: 'seed_lot_id', label: 'Seed lot', type: 'relation', relation: 'seed-lots-available', required: true, hint: 'Only received lots with seed still available are listed.' },
       { name: 'nursery_id', label: 'Nursery', type: 'relation', relation: 'nurseries-approved', required: true, hint: 'Only approved nurseries can receive seed.' },
-      { name: 'quantity_allocated', label: 'Quantity allocated', type: 'int', required: true, min: 1 },
+      { name: 'quantity_allocated', label: 'Quantity allocated', type: 'number', required: true, min: 0.001, hint: 'Must use the same unit as the seed lot. Whole number for seeds; kg can have decimals.' },
       { name: 'unit_of_measurement', label: 'Unit', type: 'select', required: true, options: [{ value: 'seeds', label: 'Number of seeds' }, { value: 'kg', label: 'kg of seed' }] },
       { name: 'allocation_date', label: 'Allocation date', type: 'date', required: true },
       { name: 'expected_activity', label: 'Expected activity', type: 'text', hint: 'What the nursery should do with these seeds.' },
@@ -363,4 +363,25 @@ export const COORD_BOX = { latMin: -12, latMax: 6, lngMin: 28, lngMax: 43 };
 export function countyLabel(v: unknown): string {
   if (v === null || v === undefined || v === '') return '';
   return KENYA_COUNTIES.find((c) => c.value === v)?.label ?? String(v);
+}
+
+/** Fields holding a seed quantity, per module. Seeds counted as a number must be whole; kilograms may have up to 3 decimals. */
+export const SEED_QUANTITY_FIELDS: Record<string, string[]> = {
+  'seed-collections': ['estimated_quantity'],
+  'seed-lots': ['initial_quantity', 'quantity_received'],
+  allocations: ['quantity_allocated'],
+};
+
+/** Returns an error message per field for seed quantities that do not fit their unit. */
+export function checkSeedQuantities(slug: string, unit: unknown, values: Record<string, unknown>): Record<string, string> {
+  const errors: Record<string, string> = {};
+  for (const name of SEED_QUANTITY_FIELDS[slug] ?? []) {
+    const v = values[name];
+    if (v === null || v === undefined || v === '') continue;
+    const n = Number(v);
+    if (!Number.isFinite(n)) continue;
+    if (unit === 'seeds' && !Number.isInteger(n)) errors[name] = 'Seeds are counted in whole numbers. Use kg for a fraction.';
+    else if (Math.abs(n * 1000 - Math.round(n * 1000)) > 1e-6) errors[name] = 'Use at most 3 decimal places.';
+  }
+  return errors;
 }
