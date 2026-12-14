@@ -1,13 +1,24 @@
 "use client";
 import { useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { RegisterWorker } from './RegisterWorker';
+import { LauncherShell } from './LauncherShell';
 
 export function AppShell({ name, role, userId, children }: { name: string; role: string; userId: string; children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [open, setOpen] = useState(false);
+  const path = usePathname();
+  if (path === '/dashboard') {
+    return (
+      <>
+        <RegisterWorker />
+        <LauncherShell name={name} role={role} userId={userId}>{children}</LauncherShell>
+      </>
+    );
+  }
   return (
     <div className="min-h-screen bg-background">
       <RegisterWorker />

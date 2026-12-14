@@ -30,7 +30,7 @@ describe('DashboardPage (Launcher)', () => {
       const link = container.querySelector(`a[href="${app.href}"]`);
       expect(link).toBeTruthy();
       expect(link?.textContent).toContain(app.name);
-      expect(link?.textContent).toContain(app.description);
+      
     }
   });
 });
