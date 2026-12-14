@@ -175,22 +175,6 @@ export default async function PublicTracePage({ params }: { params: Promise<{ to
           </div>
         </header>
 
-        {/* ═══ At a glance ═══ */}
-        <section aria-label="At a glance" className="bg-[#CFE3C8]">
-          <dl className="mx-auto grid max-w-4xl grid-cols-3 gap-4 px-4 py-8 sm:px-6">
-            {[
-              [fmtNum(t.quantity), isKg ? 'kg of seed collected' : 'seeds collected'],
-              [fmtNum(treeCount), treeCount === 1 ? 'source tree' : 'source trees'],
-              [fmtNum(t.stats.total_seedlings_produced), 'seedlings grown'],
-            ].map(([v, l]) => (
-              <div key={l}>
-                <dd className="font-serif text-4xl font-light leading-none text-primary-deep sm:text-5xl">{v}</dd>
-                <dt className={`${kicker} mt-2 text-primary-deep/70`}>{l}</dt>
-              </div>
-            ))}
-          </dl>
-        </section>
-
         {/* ═══ The story, chapter by chapter ═══ */}
         <div className="mx-auto max-w-4xl px-4 pb-6 pt-4 sm:px-6">
           <Chapter n="01" title="The seed" done={hasCollection}>
