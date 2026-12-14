@@ -11,9 +11,23 @@ export function AppShell({ name, role, userId, children }: { name: string; role:
   return (
     <div className="min-h-screen bg-background">
       <RegisterWorker />
-      <Sidebar role={role} collapsed={collapsed} open={open} onClose={() => setOpen(false)} />
-      <div className={cn('flex min-h-screen flex-col transition-[padding] duration-200', collapsed ? 'lg:pl-[72px]' : 'lg:pl-[264px]')}>
-        <Header name={name} role={role} userId={userId} onMenu={() => setOpen(true)} onCollapse={() => setCollapsed((c) => !c)} />
+      <Sidebar
+        role={role}
+        collapsed={collapsed}
+        open={open}
+        onClose={() => setOpen(false)}
+      />
+      <div className={cn(
+        'flex min-h-screen flex-col transition-[padding] duration-200',
+        collapsed ? 'lg:pl-[72px]' : 'lg:pl-[264px]'
+      )}>
+        <Header
+          name={name}
+          role={role}
+          userId={userId}
+          onMenu={() => setOpen(true)}
+          onCollapse={() => setCollapsed((c) => !c)}
+        />
         <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
       </div>
     </div>

@@ -1,88 +1,75 @@
 import Link from 'next/link';
-import { createClient } from '@/lib/supabase/server';
-import { countRows, fmtNum, fmtPct } from '@/lib/queries';
-import { calculateSurvivalMetrics } from '@/lib/calculations/survival';
-import { PageHeader } from '@/components/ui/PageHeader';
+import { Sprout, Factory, TreeDeciduous, Globe } from 'lucide-react';
+import type { ElementType } from 'react';
 
-interface Summary {
-  seed_lots: number; nurseries: number; seedlings_in_stock: number; trees_planted: number; verified_checks: number;
-  survival: { planted: number; alive: number; dead: number; unresolved: number; uninspected: number };
+/**
+ * App Launcher — minimal tile grid.
+ * Icon + name only. No stats, no greeting, no notification feed.
+ * Grid is extensible — more apps can be added as tiles later.
+ */
+
+interface AppTile {
+  name: string;
+  description: string;
+  href: string;
+  icon: ElementType;
+  /** Colour of the icon background ring */
+  colour: string;
 }
-interface Task { label: string; count: number | null; href: string }
 
-export default async function DashboardPage() {
-  const sb = await createClient();
-  const { data: { user } } = await sb.auth.getUser();
-  const uid = user?.id ?? '';
-  const [{ data: profile }, { data: sumData }] = await Promise.all([
-    sb.from('profiles').select('full_name, role').eq('id', uid).maybeSingle(),
-    sb.rpc('network_summary'),
-  ]);
-  const role = String(profile?.role ?? '');
-  const s = sumData as Summary | null;
-  const m = s && s.survival.planted > 0 ? calculateSurvivalMetrics(s.survival.planted, s.survival.alive, s.survival.dead, s.survival.unresolved, s.survival.uninspected) : null;
+const apps: AppTile[] = [
+  {
+    name: 'Collect',
+    description: 'Source trees, seed lots, provenance',
+    href: '/provenance/mother-trees',
+    icon: Sprout,
+    colour: 'bg-primary/10 text-primary',
+  },
+  {
+    name: 'Grow',
+    description: 'Nurseries, batches, stock',
+    href: '/production/nurseries',
+    icon: Factory,
+    colour: 'bg-gold/10 text-amber-text',
+  },
+  {
+    name: 'Plant',
+    description: 'Sites, events, survival checks',
+    href: '/restoration/sites',
+    icon: TreeDeciduous,
+    colour: 'bg-success/10 text-success',
+  },
+  {
+    name: 'Connect',
+    description: 'Directory, requests, groves, reports',
+    href: '/network/directory',
+    icon: Globe,
+    colour: 'bg-sage text-primary-deep',
+  },
+];
 
-  const tasks: Task[] = [];
-  if (['admin', 'coordinator'].includes(role)) {
-    tasks.push({ label: 'Seed requests waiting for review', count: await countRows(sb, 'seed_requests', ['status', 'submitted']), href: '/network/requests' });
-    tasks.push({ label: 'Membership applications waiting', count: await countRows(sb, 'member_applications', ['status', 'pending']), href: '/management/members' });
-    tasks.push({ label: 'Distributions waiting for approval', count: await countRows(sb, 'distributions', ['status', 'draft']), href: '/production/distributions' });
-  }
-  if (['admin', 'coordinator', 'verifier'].includes(role)) {
-    tasks.push({ label: role === 'verifier' ? 'Survival checks you can review' : 'Survival checks waiting for verification', count: await countRows(sb, 'survival_checks', ['submission_status', 'submitted'], ...(role === 'verifier' ? [['observer_id', uid, 'neq'] as [string, string, 'neq']] : [])), href: '/restoration/survival' });
-  }
-  if (role === 'nursery_operator') {
-    tasks.push({ label: 'Your approved distributions ready to dispatch', count: await countRows(sb, 'distributions', ['status', 'approved']), href: '/production/distributions' });
-    tasks.push({ label: 'Your nursery batches', count: await countRows(sb, 'nursery_batches'), href: '/production/batches' });
-  }
-  if (role === 'grower') {
-    tasks.push({ label: 'Your planting sites', count: await countRows(sb, 'planting_sites'), href: '/restoration/sites' });
-    tasks.push({ label: 'Seedlings dispatched to you', count: await countRows(sb, 'distributions', ['status', 'dispatched']), href: '/production/distributions' });
-  }
-
-  const kpis = [
-    { label: 'Trees planted', value: fmtNum(s?.trees_planted ?? null) },
-    { label: 'Seedlings in nurseries', value: fmtNum(s?.seedlings_in_stock ?? null) },
-    { label: 'Seed lots', value: fmtNum(s?.seed_lots ?? null) },
-    { label: 'Approved nurseries', value: fmtNum(s?.nurseries ?? null) },
-  ];
-
+export default function DashboardPage() {
   return (
-    <div className="space-y-8">
-      <PageHeader title={`Welcome${profile?.full_name ? `, ${profile.full_name}` : ''}`} description="The shared picture for everyone in the network. Figures come from live records." />
-
-      {tasks.length > 0 && (
-        <section aria-labelledby="work" className="rounded-2xl border bg-surface p-5">
-          <h2 id="work" className="text-base font-semibold">Your work</h2>
-          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-            {tasks.map((t) => (
-              <li key={t.label}>
-                <Link href={t.href} className="flex items-center justify-between rounded-lg border px-4 py-3 text-sm transition-colors hover:bg-accent">
-                  <span>{t.label}</span><span className={`text-lg font-semibold ${t.count ? 'text-primary' : 'text-muted-foreground'}`}>{fmtNum(t.count)}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <section aria-labelledby="net" className="space-y-4">
-        <h2 id="net" className="text-base font-semibold">The network today</h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {kpis.map((k) => (
-            <div key={k.label} className="rounded-xl border bg-surface p-4"><p className="text-sm text-muted-foreground">{k.label}</p><p className="mt-1 text-3xl font-semibold tracking-tight">{k.value}</p></div>
+    <div className="flex min-h-[60vh] items-center justify-center">
+      <div className="w-full max-w-2xl">
+        <div className="grid grid-cols-2 gap-4 sm:gap-6">
+          {apps.map((app) => (
+            <Link
+              key={app.name}
+              href={app.href}
+              className="group flex flex-col items-center gap-4 rounded-2xl border border-black/5 bg-surface p-6 text-center transition-all hover:border-primary/20 hover:shadow-lg sm:p-8"
+            >
+              <div className={`flex h-14 w-14 items-center justify-center rounded-2xl ${app.colour} transition-transform group-hover:scale-110 sm:h-16 sm:w-16`}>
+                <app.icon size={28} className="sm:h-8 sm:w-8" />
+              </div>
+              <div>
+                <p className="text-base font-semibold sm:text-lg">{app.name}</p>
+                <p className="mt-1 text-xs text-muted-foreground sm:text-sm">{app.description}</p>
+              </div>
+            </Link>
           ))}
         </div>
-        <div className="rounded-xl border bg-surface p-5">
-          <h3 className="text-sm font-semibold">Verified survival</h3>
-          {m && s ? (
-            <>
-              <p className="mt-2 text-3xl font-semibold">{fmtPct(m.survivalAmongClassified)} <span className="text-sm font-normal text-muted-foreground">alive among trees classified</span></p>
-              <p className="mt-2 text-sm text-muted-foreground">{fmtPct(m.confirmedAliveShare)} of trees planted are confirmed alive, and {fmtPct(m.assessmentCoverage)} have been assessed. Based on the latest verified check for each planting ({fmtNum(s.verified_checks)} verified checks). Trees that could not be confirmed are not counted as alive or dead.</p>
-            </>
-          ) : <p className="mt-2 text-sm text-muted-foreground">No verified survival results yet. Figures appear here once a field check has been reviewed by a second person.</p>}
-        </div>
-      </section>
+      </div>
     </div>
   );
 }
