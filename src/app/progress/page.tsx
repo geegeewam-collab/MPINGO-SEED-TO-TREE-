@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { ArrowRight, MapPin, ShieldCheck } from 'lucide-react';
-import { PublicShell } from '@/components/layout/PublicChrome';
+import { PublicShell, PublicHero } from '@/components/layout/PublicChrome';
 import { calculateSurvivalMetrics } from '@/lib/calculations/survival';
 import { copy, type Lang } from '@/lib/i18n';
 import { createClient } from '@/lib/supabase/server';
@@ -53,14 +53,11 @@ export default async function ProgressPage() {
   ];
 
   return (
-    <PublicShell lang={lang}>
-      <main className="mx-auto max-w-5xl space-y-14 px-5 py-12 sm:py-16">
-        <header className="max-w-3xl">
-          <h1 className="font-serif text-4xl leading-tight sm:text-5xl">{t.title}</h1>
-          <p className="mt-4 text-lg text-muted-foreground">{t.intro}</p>
-          {p && <p className="mt-3 text-xs text-muted-foreground">{t.updated}: {date(p.as_of)}</p>}
-        </header>
-
+    <PublicShell lang={lang} overlay>
+      <PublicHero title={t.title} intro={t.intro}>
+        {p && <p className="mt-3 text-xs text-white/60">{t.updated}: {date(p.as_of)}</p>}
+      </PublicHero>
+      <main className="mx-auto max-w-5xl space-y-14 px-5 py-12 sm:py-14">
         {/* Recorded */}
         <section aria-labelledby="recorded">
           <h2 id="recorded" className="font-serif text-2xl sm:text-3xl">{t.recorded.title}</h2>

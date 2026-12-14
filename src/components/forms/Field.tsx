@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { PublicShell } from '@/components/layout/PublicChrome';
+import { PublicShell, PublicHero } from '@/components/layout/PublicChrome';
 
 export const inputClass = 'w-full rounded-lg border bg-surface px-3 py-2.5 text-sm placeholder:text-muted-foreground aria-[invalid=true]:border-error';
 
@@ -16,11 +16,10 @@ export function Field({ label, name, error, hint, children }: { label: string; n
 
 export function PublicFormShell({ title, intro, children }: { title: string; intro: string; children: React.ReactNode }) {
   return (
-    <PublicShell mobileBar={false}>
-      <main className="mx-auto max-w-2xl px-4 py-10 sm:px-6 sm:py-14">
-        <h1 className="font-serif text-3xl tracking-tight sm:text-4xl">{title}</h1>
-        <p className="mt-2 text-muted-foreground">{intro}</p>
-        <div className="mt-8 rounded-2xl border bg-surface p-5 sm:p-8">{children}</div>
+    <PublicShell mobileBar={false} overlay>
+      <PublicHero title={title} intro={intro} width="max-w-2xl" />
+      <main className="mx-auto max-w-2xl px-4 py-10 sm:px-6 sm:py-12">
+        <div className="rounded-2xl border bg-surface p-5 sm:p-8">{children}</div>
       </main>
     </PublicShell>
   );

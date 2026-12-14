@@ -17,3 +17,6 @@ export const INTERIOR_BACKDROP = [
   'linear-gradient(rgba(10,30,20,.14), rgba(10,30,20,.14))',
   ...ATMOSPHERE_LAYERS,
 ].join(', ');
+
+/** Deep-green hero used at the top of every public page (journal style). */
+export const JOURNAL_HERO_BG = 'radial-gradient(ellipse 60% 90% at 0% 0%, rgba(166,220,90,.16), transparent 70%), #17351A';

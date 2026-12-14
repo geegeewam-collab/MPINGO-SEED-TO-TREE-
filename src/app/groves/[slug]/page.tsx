@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { calculateSurvivalMetrics } from '@/lib/calculations/survival';
 import { fmtPct } from '@/lib/queries';
-import { PublicShell } from '@/components/layout/PublicChrome';
+import { PublicShell, PublicHero } from '@/components/layout/PublicChrome';
 import { brand } from '@/lib/brand';
 
 export const instant = false;
@@ -26,14 +26,15 @@ export default async function GrovePage({ params }: { params: Promise<{ slug: st
   const m = ck && g.planting ? calculateSurvivalMetrics(g.planting.quantity, ck.alive, ck.dead, ck.unresolved, ck.uninspected) : null;
 
   return (
-    <PublicShell>
-    <main className="px-4 py-12 sm:py-16">
+    <PublicShell overlay>
+    <PublicHero
+      kicker={`${brand.name} grove${g.sponsor_name ? `, supported by ${g.sponsor_name}` : ''}`}
+      title={g.title}
+      intro={g.description ?? undefined}
+      width="max-w-3xl"
+    />
+    <main className="px-4 py-12 sm:py-14">
       <div className="mx-auto max-w-3xl space-y-10">
-        <header>
-          <p className="text-sm text-muted-foreground">{brand.name} grove{g.sponsor_name ? `, supported by ${g.sponsor_name}` : ''}</p>
-          <h1 className="mt-1 font-serif text-4xl">{g.title}</h1>
-          {g.description && <p className="mt-3 max-w-2xl text-muted-foreground">{g.description}</p>}
-        </header>
 
         <section aria-labelledby="planting" className="rounded-2xl border bg-surface p-6">
           <h2 id="planting" className="font-semibold">Planting</h2>

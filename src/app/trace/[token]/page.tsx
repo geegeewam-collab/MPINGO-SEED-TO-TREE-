@@ -156,10 +156,10 @@ export default async function PublicTracePage({ params }: { params: Promise<{ to
   const hasSurvival = t.plantings.some(p => p.latest_survival);
   
   return (
-    <PublicShell mobileBar={false}>
+    <PublicShell mobileBar={false} overlay>
       <main className="min-h-screen">
         {/* ═══ Hero ═══ */}
-        <header className="bg-[var(--foreground)] px-4 pb-10 pt-8 text-[var(--background)]">
+        <header className="bg-primary-deep px-4 pb-10 pt-24 text-white">
           <div className="mx-auto max-w-xl">
             <div className="flex items-center gap-3">
               <MriBadge size={40} className="ring-1 ring-white/20" />

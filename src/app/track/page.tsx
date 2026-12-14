@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { PublicShell } from '@/components/layout/PublicChrome';
+import { PublicShell, PublicHero } from '@/components/layout/PublicChrome';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { Search } from 'lucide-react';
 import { inputClass } from '@/components/forms/Field';
@@ -92,12 +92,10 @@ export default function TrackPage() {
   };
 
   return (
-    <PublicShell mobileBar={false}>
-      <main className="mx-auto max-w-xl px-4 py-10 sm:py-14">
-        <h1 className="font-serif text-3xl tracking-tight sm:text-4xl">Track your request</h1>
-        <p className="mt-2 text-muted-foreground">Enter the reference number you received when you submitted your request or application.</p>
-
-        <form onSubmit={handleSubmit} className="mt-8 flex gap-3">
+    <PublicShell mobileBar={false} overlay>
+      <PublicHero title="Track your request" intro="Enter the reference number you received when you submitted your request or application." width="max-w-xl" />
+      <main className="mx-auto max-w-xl px-4 py-10 sm:py-12">
+        <form onSubmit={handleSubmit} className="flex gap-3">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <input

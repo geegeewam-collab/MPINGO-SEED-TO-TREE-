@@ -6,6 +6,7 @@ import { PublicShell } from '@/components/layout/PublicChrome';
 import { brand, whatsappLink } from '@/lib/brand';
 import { copy, type Lang } from '@/lib/i18n';
 import { createClient } from '@/lib/supabase/server';
+import { JOURNAL_HERO_BG } from '@/lib/atmosphere';
 
 export const instant = false;
 
@@ -75,11 +76,11 @@ export default async function Home() {
   const showNumbers = hasProgress && (grown != null || planted != null || survival != null);
 
   return (
-    <PublicShell lang={lang}>
+    <PublicShell lang={lang} overlay>
       <main className="bg-[#EEF5EA]">
         {/* Masthead + cover: deep green */}
-        <section className="bg-primary-deep text-white">
-          <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-5 sm:pt-10">
+        <section className="text-white" style={{ background: JOURNAL_HERO_BG }}>
+          <div className="mx-auto max-w-6xl px-4 pt-24 sm:px-5 sm:pt-28">
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-white/20 pb-3">
               <p className={kickerDark}>Founding issue</p>
               <p className={`${kickerDark} max-sm:hidden`}>{t.tagline}</p>
