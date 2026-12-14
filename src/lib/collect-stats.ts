@@ -72,3 +72,19 @@ export function overdue<T extends Record<string, unknown>>(rows: T[], dateKey: s
 }
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`;
+
+// Grow app wait thresholds (days). Placeholders to confirm with the nursery coordinators.
+export const WAIT_BATCH_UNCONFIRMED_DAYS = 7;
+export const WAIT_BATCH_NO_INSPECTION_DAYS = 14;
+export const WAIT_NURSERY_APPROVAL_DAYS = 7;
+export const WAIT_DISTRIBUTION_DISPATCH_DAYS = 7;
+export const WAIT_DISTRIBUTION_RECEIPT_DAYS = 14;
+
+/** Whole-number sum of a numeric column (seedlings are always whole). */
+export function sumNumbers<T>(rows: T[], pick: (r: T) => unknown): number {
+  let t = 0;
+  for (const r of rows) { const n = Number(pick(r)); if (Number.isFinite(n)) t += n; }
+  return t;
+}
+
+export const count = (n: unknown): string => (Number.isFinite(Number(n)) && n !== null && n !== '' ? Number(n).toLocaleString('en-GB') : '—');
