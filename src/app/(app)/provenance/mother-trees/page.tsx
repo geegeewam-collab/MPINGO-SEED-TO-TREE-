@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
-import { getModule } from '@/lib/modules';
+import { countyLabel, getModule } from '@/lib/modules';
 import { MotherTreesList } from '@/components/modules/MotherTreesList';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { TreeDeciduous, ShieldCheck, Hourglass, AlertTriangle } from 'lucide-react';
@@ -51,7 +51,7 @@ export default async function Page() {
   ];
 
   const canCreate = !!def && def.createRoles.includes(String(role ?? ''));
-  return <MotherTreesList rows={(list.data ?? []) as unknown as ListRow[]} kpis={kpis} attention={attention} canCreate={canCreate} />;
+  return <MotherTreesList rows={((list.data ?? []) as unknown as ListRow[]).map((r): ListRow => ({ ...r, county: countyLabel(r.county) }))} kpis={kpis} attention={attention} canCreate={canCreate} />;
 }
 
 export const instant = false;

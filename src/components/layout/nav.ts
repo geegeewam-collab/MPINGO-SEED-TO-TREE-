@@ -2,7 +2,7 @@ import type { ElementType } from 'react';
 import {
   FileText, TreeDeciduous, Package, Factory, Truck, Map,
   Calendar, CheckCircle2, Users, UserCog, ClipboardList, Settings,
-  BookOpen, Contact, Sprout, Globe2, Warehouse, ArrowLeft,
+  BookOpen, Contact, Sprout, Globe2, Warehouse, ArrowLeft, ShoppingBasket, Send,
 } from 'lucide-react';
 
 // ---------------------------------------------------------------------------
@@ -63,7 +63,9 @@ export const apps: AppDef[] = [
         group: 'Provenance',
         items: [
           { title: 'Mother Trees', href: '/provenance/mother-trees', icon: TreeDeciduous, roles: FIELD },
+          { title: 'Seed Collections', href: '/provenance/seed-collections', icon: ShoppingBasket, roles: FIELD },
           { title: 'Seed Lots', href: '/provenance/seed-lots', icon: Package, roles: FIELD },
+          { title: 'Seed Allocations', href: '/provenance/allocations', icon: Send, roles: FIELD },
         ],
       },
     ],

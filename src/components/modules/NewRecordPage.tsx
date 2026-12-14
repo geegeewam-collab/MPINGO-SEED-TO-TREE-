@@ -9,6 +9,7 @@ const UNIT: Record<string, string> = { current_stock: 'in stock', quantity_plant
 
 export function relationLabel(key: string, r: Record<string, unknown>): string {
   const rel = RELATIONS[key];
+  if (key === 'seed-lots-available') return `${r.reference} · ${r.species} · ${Number(r.current_quantity).toLocaleString('en-GB')} ${r.unit_of_measurement === 'kg' ? 'kg' : 'seeds'} available`;
   return rel.label.map((k) => (typeof r[k] === 'number' ? `${r[k]} ${UNIT[k] ?? ''}`.trim() : String(r[k] ?? ''))).filter(Boolean).join(' · ');
 }
 
@@ -24,7 +25,10 @@ export async function loadOptions(key: string, role?: string): Promise<Opt[]> {
     const { data } = await sb.rpc('lot_options');
     return ((data ?? []) as { id: string; reference: string; species: string }[]).map((l) => ({ value: l.id, label: `${l.reference} · ${l.species}` }));
   }
-  const { data } = await sb.from(rel.table).select(rel.select).order('created_at', { ascending: false }).limit(500);
+  let q = sb.from(rel.table).select(rel.select);
+  for (const [col, vals] of Object.entries(rel.where ?? {})) q = q.in(col, vals);
+  if (rel.positive) q = q.gt(rel.positive, 0);
+  const { data } = await q.order('created_at', { ascending: false }).limit(500);
   return ((data ?? []) as unknown as Record<string, unknown>[]).map((r) => ({
     value: String(r.id),
     label: relationLabel(key, r),
@@ -44,7 +48,7 @@ export async function NewRecordPage({ slug }: { slug: string }) {
     <div>
       <PageHeader title={`New ${def.singular}`} description="Required fields are marked. Nothing is saved until the form is submitted successfully." />
       {allowed ? (
-        <RecordForm slug={def.slug} fields={def.fields} options={Object.fromEntries(entries)} coords={def.coords} sources={sources} cancelHref={def.basePath} submitLabel={`Save ${def.singular}`} />
+        <RecordForm slug={def.slug} fields={def.fields.filter((f) => !(def.autoFields ?? []).includes(f.name))} options={Object.fromEntries(entries)} coords={def.coords} sources={sources} cancelHref={def.basePath} submitLabel={`Save ${def.singular}`} />
       ) : (
         <EmptyState title="Your role cannot create these records" body="Ask an administrator if you need access." />
       )}

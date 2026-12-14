@@ -10,6 +10,8 @@ export interface ModuleDef {
   createRoles: string[]; fields: FieldDef[]; coords?: boolean; sources?: boolean;
   statusColumn?: string; notesColumn?: string; reviewerColumn?: string; transitions?: Transition[];
   editRoles?: string[]; lockedOnEdit?: string[]; editWhen?: string[];
+  /** Fields the system maintains. They are shown on the record but not asked for on the create form. */
+  autoFields?: string[];
   /** Enable photo evidence. 'optional' shows the section; 'required' shows it with a visual prompt when empty. */
   photos?: 'optional' | 'required';
 }
@@ -24,7 +26,11 @@ export const PHOTO_ENTITY_TYPE: Record<string, string> = {
   batches: 'nursery_batch',
 };
 
-export const RELATIONS: Record<string, { table: string; select: string; label: string[]; person?: string }> = {
+export const RELATIONS: Record<string, { table: string; select: string; label: string[]; person?: string; where?: Record<string, string[]>; positive?: string }> = {
+  /** Only lots that can actually be allocated: received, in storage or part-allocated, with seed still available. */
+  'seed-lots-available': { table: 'seed_lots', select: 'id, reference, species, current_quantity, unit_of_measurement', label: ['reference', 'species', 'current_quantity'], where: { status: ['received', 'in_storage', 'allocating'] }, positive: 'current_quantity' },
+  /** Only approved nurseries may receive seed. */
+  'nurseries-approved': { table: 'nurseries', select: 'id, reference, name', label: ['reference', 'name'], where: { approval_status: ['approved'] } },
   growers: { table: '', select: '', label: [], person: 'grower' },
   operators: { table: '', select: '', label: [], person: 'nursery_operator' },
   'mother-trees': { table: 'mother_trees', select: 'id, reference, species, county', label: ['reference', 'species', 'county'] },
@@ -101,6 +107,7 @@ export const MODULES: ModuleDef[] = [
       { name: 'collection_notes', label: 'Notes', type: 'textarea' },
     ], photos: 'optional' },
   { slug: 'seed-lots', title: 'Seed Lots', singular: 'seed lot', table: 'seed_lots', basePath: '/provenance/seed-lots', createRoles: STAFF, sources: true,
+    autoFields: ['current_quantity'], lockedOnEdit: ['current_quantity', 'initial_quantity', 'unit_of_measurement'],
     statusColumn: 'status',
     transitions: [
       { from: ['collected'], to: 'received', label: 'Mark received', roles: STAFF },
@@ -116,7 +123,7 @@ export const MODULES: ModuleDef[] = [
       { name: 'collection_date', label: 'Collection date', type: 'date', required: true },
       { name: 'collection_location', label: 'Collection place', type: 'text', required: true, hint: 'Internal only. The public trace page does not show this.' },
       { name: 'initial_quantity', label: 'Initial quantity', type: 'int', required: true, min: 1 },
-      { name: 'current_quantity', label: 'Available quantity', type: 'int', hint: 'Seeds remaining after allocations. Auto-managed.' },
+      { name: 'current_quantity', label: 'Available quantity', type: 'int', hint: 'Starts equal to the initial quantity and is updated automatically as seed is allocated.' },
       { name: 'quantity_received', label: 'Quantity received', type: 'int', hint: 'Actual quantity physically received (may differ from initial).' },
       { name: 'date_received', label: 'Date received', type: 'date' },
       { name: 'unit_of_measurement', label: 'Unit', type: 'select', required: true, options: [{ value: 'kg', label: 'kg of seed' }, { value: 'seeds', label: 'Number of seeds' }] },
@@ -126,15 +133,15 @@ export const MODULES: ModuleDef[] = [
       { name: 'provenance_notes', label: 'Provenance notes', type: 'textarea' },
       { name: 'processing_notes', label: 'Processing notes', type: 'textarea' },
     ], photos: 'optional' },
-  { slug: 'allocations', title: 'Seed Allocations', singular: 'allocation', table: 'seed_lot_allocations', basePath: '/provenance/allocations', createRoles: STAFF,
+  { slug: 'allocations', title: 'Seed Allocations', singular: 'allocation', table: 'seed_lot_allocations', basePath: '/provenance/allocations', createRoles: STAFF, editRoles: [], // quantities are fixed once allocated; cancel and re-allocate instead
     statusColumn: 'status',
     transitions: [
       { from: ['pending'], to: 'confirmed', label: 'Confirm received', roles: [...STAFF, 'nursery_operator'] },
       { from: ['pending'], to: 'cancelled', label: 'Cancel allocation', roles: STAFF, danger: true },
     ],
     fields: [
-      { name: 'seed_lot_id', label: 'Seed lot', type: 'relation', relation: 'seed-lots', required: true },
-      { name: 'nursery_id', label: 'Nursery', type: 'relation', relation: 'nurseries', required: true },
+      { name: 'seed_lot_id', label: 'Seed lot', type: 'relation', relation: 'seed-lots-available', required: true, hint: 'Only received lots with seed still available are listed.' },
+      { name: 'nursery_id', label: 'Nursery', type: 'relation', relation: 'nurseries-approved', required: true, hint: 'Only approved nurseries can receive seed.' },
       { name: 'quantity_allocated', label: 'Quantity allocated', type: 'int', required: true, min: 1 },
       { name: 'unit_of_measurement', label: 'Unit', type: 'select', required: true, options: [{ value: 'seeds', label: 'Number of seeds' }, { value: 'kg', label: 'kg of seed' }] },
       { name: 'allocation_date', label: 'Allocation date', type: 'date', required: true },
@@ -164,8 +171,8 @@ export const MODULES: ModuleDef[] = [
       { from: ['ready', 'growing', 'active'], to: 'exhausted', label: 'Mark exhausted', roles: STAFF, danger: true },
     ],
     fields: [
-      { name: 'nursery_id', label: 'Nursery', type: 'relation', relation: 'nurseries', required: true },
-      { name: 'seed_lot_id', label: 'Seed lot', type: 'relation', relation: 'seed-lots', required: true },
+      { name: 'nursery_id', label: 'Nursery', type: 'relation', relation: 'nurseries-approved', required: true, hint: 'Only approved nurseries can receive seed.' },
+      { name: 'seed_lot_id', label: 'Seed lot', type: 'relation', relation: 'seed-lots-available', required: true, hint: 'Only received lots with seed still available are listed.' },
       { name: 'seeds_sown', label: 'Seeds sown', type: 'int', required: true, min: 1 },
       { name: 'allocation_date', label: 'Allocation date', type: 'date', hint: 'When the seed lot was allocated to this nursery.' },
       { name: 'creation_date', label: 'Sown on', type: 'date' },
@@ -351,3 +358,9 @@ MODULES.push({ slug: 'stakeholders', title: 'Stakeholders', singular: 'stakehold
 
 export const getModule = (slug: string) => MODULES.find((m) => m.slug === slug);
 export const COORD_BOX = { latMin: -12, latMax: 6, lngMin: 28, lngMax: 43 };
+
+/** "murang_a" -> "Murang'a". Falls back to the stored text. */
+export function countyLabel(v: unknown): string {
+  if (v === null || v === undefined || v === '') return '';
+  return KENYA_COUNTIES.find((c) => c.value === v)?.label ?? String(v);
+}

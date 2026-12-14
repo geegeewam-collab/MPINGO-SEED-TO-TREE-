@@ -101,7 +101,26 @@ export async function createRecord(slug: string, _prev: FormState, formData: For
   }
 
   let id: string | null = null;
-  if (def.slug === 'seed-lots') {
+  if (def.slug === 'seed-collections') row.created_by = user.id;
+  if (def.slug === 'allocations') {
+    // Allocation must go through the database function: it locks the lot, checks the unit and the stock,
+    // deducts it, and creates the nursery's batch. A plain insert would skip all of that.
+    const { data, error } = await supabase.rpc('allocate_seed_lot', {
+      p_seed_lot_id: row.seed_lot_id, p_nursery_id: row.nursery_id, p_quantity: row.quantity_allocated,
+      p_unit: row.unit_of_measurement, p_expected_activity: row.expected_activity ?? null, p_notes: row.notes ?? null,
+    });
+    if (error) return fail(friendly(error));
+    id = String(data);
+  } else if (def.slug === 'seed-collections') {
+    const { data, error } = await supabase.from(def.table).insert(row).select('id').single();
+    if (error) return fail(friendly(error));
+    id = String((data as Row).id);
+    const { error: e2 } = await supabase.from('seed_collection_sources').insert(Array.from(new Set(sources)).map((m) => ({ collection_id: id, mother_tree_id: m })));
+    if (e2) {
+      await supabase.from(def.table).delete().eq('id', id); // never leave a collection without its source trees
+      return fail(friendly(e2));
+    }
+  } else if (def.slug === 'seed-lots') {
     const { data, error } = await supabase.rpc('create_seed_lot', { p_lot: row, p_sources: sources });
     if (error) return fail(friendly(error));
     id = String(data);
