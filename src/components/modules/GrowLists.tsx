@@ -41,7 +41,7 @@ const NURSERY_COLS: ListCol[] = [
 export function NurseriesList({ rows, kpis, attention, canCreate }: Shared) {
   return (
     <ListPage
-      title="Nurseries" description="Partner nurseries. Only approved nurseries can receive seed."
+      title="Nurseries" description="Nursery operators and research stations raising Mpingo seedlings close to restoration sites. Only approved nurseries receive seed."
       createHref={canCreate ? '/production/nurseries/new' : undefined} createLabel="New nursery"
       kpis={kpis} attention={attention} columns={NURSERY_COLS} rows={rows} detailBasePath="/production/nurseries"
       footnote={`Showing ${rows.length} nurseries. Stock is the seedlings currently in each nursery's batches.`}

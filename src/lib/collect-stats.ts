@@ -76,6 +76,8 @@ export const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocal
 // Grow app wait thresholds (days). Placeholders to confirm with the nursery coordinators.
 export const WAIT_BATCH_UNCONFIRMED_DAYS = 7;
 export const WAIT_BATCH_NO_INSPECTION_DAYS = 14;
+// Mpingo seed loses viability quickly, so seed received but not yet sown is a risk (Chronicle, seed viability). Confirm the real limit with KEFRI.
+export const WAIT_BATCH_UNSOWN_DAYS = 7;
 export const WAIT_NURSERY_APPROVAL_DAYS = 7;
 export const WAIT_DISTRIBUTION_DISPATCH_DAYS = 7;
 export const WAIT_DISTRIBUTION_RECEIPT_DAYS = 14;

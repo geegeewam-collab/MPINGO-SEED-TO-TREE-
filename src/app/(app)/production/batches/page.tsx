@@ -5,13 +5,13 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import type { KpiItem } from '@/components/ui/KpiBlock';
 import type { AttentionItem } from '@/components/ui/AttentionList';
 import type { ListRow } from '@/components/modules/ListPage';
-import { overdue, plural, sumNumbers, WAIT_BATCH_UNCONFIRMED_DAYS, WAIT_BATCH_NO_INSPECTION_DAYS } from '@/lib/collect-stats';
+import { overdue, plural, sumNumbers, WAIT_BATCH_UNCONFIRMED_DAYS, WAIT_BATCH_NO_INSPECTION_DAYS, WAIT_BATCH_UNSOWN_DAYS } from '@/lib/collect-stats';
 
 const BASE = '/production/batches';
 const one = (v: unknown): Record<string, unknown> | null => (Array.isArray(v) ? (v[0] as Record<string, unknown>) ?? null : (v as Record<string, unknown> | null));
 void one; void countyLabel; void sumNumbers; void overdue; void plural;
 
-const COLS = 'id,reference,seeds_sown,seedlings_produced,current_stock,propagation_stage,status,allocation_date,creation_date,last_inspection,germination_count,loss_count,ready_count,production_status,notes,seed_lot:seed_lots(reference),nursery:nurseries(name)';
+const COLS = 'id,reference,seeds_sown,seedlings_produced,current_stock,propagation_stage,status,allocation_date,receipt_confirmed_at,creation_date,last_inspection,germination_count,loss_count,ready_count,production_status,notes,seed_lot:seed_lots(reference),nursery:nurseries(name)';
 
 export default async function Page() {
   const sb = await createClient();
@@ -43,11 +43,13 @@ export default async function Page() {
     { label: 'Awaiting nursery receipt', value: awaiting.length, status: awaiting.length ? 'amber' : 'muted', icon: 'inbox' },
   ];
   const unconfirmed = overdue(awaiting, 'allocation_date', WAIT_BATCH_UNCONFIRMED_DAYS);
+  const unsown = overdue(live.filter((r) => r.status === 'received'), 'receipt_confirmed_at', WAIT_BATCH_UNSOWN_DAYS);
   const unchecked = overdue(growing, 'checked', WAIT_BATCH_NO_INSPECTION_DAYS);
   const toReview = live.filter((r) => r.production_status === 'submitted');
   const link = (r: ListRow | null) => (r ? `${BASE}/${r.id}` : BASE);
   const attention: AttentionItem[] = [
     ...(unconfirmed.count ? [{ label: `${plural(unconfirmed.count, 'batch', 'batches')} allocated more than ${WAIT_BATCH_UNCONFIRMED_DAYS} days ago and not yet confirmed received by the nursery`, count: unconfirmed.count, urgency: 'urgent' as const, href: link(unconfirmed.oldest) }] : []),
+    ...(unsown.count ? [{ label: `${plural(unsown.count, 'batch', 'batches')} received more than ${WAIT_BATCH_UNSOWN_DAYS} days ago and not yet sown. Mpingo seed loses viability quickly`, count: unsown.count, urgency: 'urgent' as const, href: link(unsown.oldest) }] : []),
     ...(toReview.length ? [{ label: `${plural(toReview.length, 'production report')} submitted and waiting for review. Figures only become accepted stock once approved`, count: toReview.length, urgency: 'warning' as const, href: link(toReview[0]) }] : []),
     ...(unchecked.count ? [{ label: `${plural(unchecked.count, 'growing batch', 'growing batches')} with no inspection logged for ${WAIT_BATCH_NO_INSPECTION_DAYS} days`, count: unchecked.count, urgency: 'warning' as const, href: link(unchecked.oldest) }] : []),
   ];
