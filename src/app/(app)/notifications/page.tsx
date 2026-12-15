@@ -28,7 +28,7 @@ function ago(iso: string): string {
 export default async function NotificationsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const sp = await searchParams;
   const tab = TABS.some((t) => t.key === sp.tab) ? (sp.tab as (typeof TABS)[number]['key']) : 'action';
-  const rows = await getNotifications({ limit: 100 });
+  const { rows, failed } = await getNotifications({ limit: 100 });
 
   const all: NotificationItem[] = rows.map((r) => {
     const mod = getModule(String(r.module));
@@ -39,7 +39,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
       body: String(r.body ?? ''),
       href: mod && id ? `${mod.basePath}/${id}` : null,
       moduleTitle: mod?.title ?? String(r.module),
-      actor: r.profiles?.full_name ?? null,
+      actor: r.actorName,
       when: ago(String(r.created_at)),
       read: r.read_at !== null,
       actioned: r.actioned_at !== null,
@@ -68,12 +68,13 @@ export default async function NotificationsPage({ searchParams }: { searchParams
           </Link>
         ))}
       </nav>
-      {shown.length === 0 ? (
+      {failed && <p role="alert" className="mb-4 rounded-lg border border-error/30 bg-white p-3 text-sm text-error">Notifications could not be loaded. If this keeps happening, the notifications database update (migration 0029) may not have been applied.</p>}
+      {shown.length === 0 && !failed ? (
         <EmptyState
           title={tab === 'action' ? 'Nothing is waiting on you' : 'No notifications yet'}
           body={tab === 'action' ? 'When something needs your review or approval it will appear here.' : 'Updates appear here as records are created, reviewed and approved.'}
         />
-      ) : <NotificationList items={shown} />}
+      ) : shown.length > 0 ? <NotificationList items={shown} /> : null}
     </div>
   );
 }

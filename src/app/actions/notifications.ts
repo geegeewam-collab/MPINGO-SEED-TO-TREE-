@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 
 type Row = Record<string, unknown>;
+export type NotificationRow = Row & { actorName: string | null };
 
 async function session() {
   const supabase = await createClient();
@@ -11,19 +12,24 @@ async function session() {
   return { supabase, user };
 }
 
-/** Fetch the user's notifications, ordered newest first. */
-export async function getNotifications(opts: { limit?: number; unreadOnly?: boolean; priority?: 'action' | 'info' } = {}) {
+/** Fetch the user's notifications, newest first. `failed` is true when they could not be loaded, so the page can say so. */
+export async function getNotifications(opts: { limit?: number } = {}): Promise<{ rows: NotificationRow[]; failed: boolean }> {
   const { supabase } = await session();
-  let q = supabase
+  const { data, error } = await supabase
     .from('notifications')
-    .select('id, type, priority, title, body, module, record_id, record_ref, actor_id, read_at, actioned_at, created_at, profiles!notifications_actor_id_fkey(full_name)')
+    .select('id, type, priority, title, body, module, record_id, record_ref, actor_id, read_at, actioned_at, created_at')
     .order('created_at', { ascending: false })
     .limit(opts.limit ?? 50);
-  if (opts.unreadOnly) q = q.is('read_at', null);
-  if (opts.priority) q = q.eq('priority', opts.priority);
-  const { data, error } = await q;
-  if (error) { console.error('notifications fetch error', error); return []; }
-  return (data ?? []) as unknown as (Row & { profiles: { full_name: string } | null })[];
+  if (error) { console.error('notifications fetch error', error.code, error.message); return { rows: [], failed: true }; }
+  const rows = (data ?? []) as Row[];
+  // Names are looked up separately so a missing link or a hidden profile can never hide the notice itself.
+  const ids = Array.from(new Set(rows.map((r) => r.actor_id).filter((v): v is string => typeof v === 'string')));
+  const names = new Map<string, string>();
+  if (ids.length > 0) {
+    const { data: ps } = await supabase.from('profiles').select('id, full_name').in('id', ids);
+    for (const p of (ps ?? []) as Row[]) if (p.full_name) names.set(String(p.id), String(p.full_name));
+  }
+  return { rows: rows.map((r) => ({ ...r, actorName: typeof r.actor_id === 'string' ? names.get(r.actor_id) ?? null : null })), failed: false };
 }
 
 /** Get the count of unread notifications (for the badge). */
