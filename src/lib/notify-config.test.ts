@@ -8,7 +8,8 @@ describe('notification routing', () => {
     expect(transitionEvent('requests', 'submitted', 'under_review', 'R-1', 'id', 'u')?.priority).toBe('action');
   });
   it('sends creation notices only for records that need review', () => {
-    expect(creationEvent('mother-trees', 'MT-1', 'id', 'u')).toBeNull();
+    expect(creationEvent('stakeholders', 'S-1', 'id', 'u')).toBeNull();
+    expect(creationEvent('mother-trees', 'MT-1', 'id', 'u')?.priority).toBe('action');
     expect(creationEvent('survival', 'SC-1', 'id', 'u')?.type).toBe('survival.created');
     expect(creationEvent('allocations', 'AL-1', 'id', 'u')?.type).toBe('allocation.created');
   });

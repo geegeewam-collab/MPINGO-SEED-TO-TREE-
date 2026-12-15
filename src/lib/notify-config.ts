@@ -52,6 +52,9 @@ const ROUTE: Record<string, string[]> = {
   'nursery.approved':             ['admin', 'coordinator'],
   'nursery.rejected':             ['admin', 'coordinator'],
   'batch.received':               ['admin', 'coordinator'],
+  'batch.created':                ['admin', 'coordinator'],
+  'resource.created':             ['admin', 'coordinator'],
+  'grove.created':                ['admin', 'coordinator'],
   'batch.sown':                   ['admin', 'coordinator'],
   'batch.germinated':             ['admin', 'coordinator'],
   'batch.potted':                 ['admin', 'coordinator'],
@@ -142,39 +145,35 @@ export function transitionEvent(
 }
 
 /**
- * Build a notification event for a new record creation.
- * Returns null for modules where new records don't need notification.
+ * What a new record of each kind means to the people who must be told.
+ * `action` = someone has to review it. `info` = just so they know.
+ * Survival checks, distributions, public requests, applications and plantings are also covered by database triggers
+ * (they can be created without the app); the duplicate is dropped by the database.
  */
-export function creationEvent(
-  module: string,
-  recordRef: string,
-  recordId: string,
-  actorId: string,
-): NotifyEvent | null {
-  // Only notify on creation for modules where the new record needs review/approval
-  const NOTIFY_ON_CREATE = new Set([
-    'distributions', 'survival', 'requests', 'members', 'nurseries', 'resources', 'groves', 'allocations',
-  ]);
-  if (!NOTIFY_ON_CREATE.has(module)) return null;
+const ON_CREATE: Record<string, { label: string; type: string; priority: NotifyPriority; body: string }> = {
+  'mother-trees':     { label: 'mother tree', type: 'mother-tree.created', priority: 'action', body: 'A new mother tree was registered and needs verifying.' },
+  'seed-collections': { label: 'seed collection', type: 'seed-collection.created', priority: 'info', body: 'A seed collection was recorded.' },
+  'seed-lots':        { label: 'seed lot', type: 'seed-lot.created', priority: 'info', body: 'A seed lot was registered.' },
+  allocations:        { label: 'seed allocation', type: 'allocation.created', priority: 'action', body: 'Seed was allocated to a nursery and waits for the nursery to confirm receipt.' },
+  nurseries:          { label: 'nursery', type: 'nursery.created', priority: 'action', body: 'A new nursery needs approving.' },
+  batches:            { label: 'nursery batch', type: 'batch.created', priority: 'info', body: 'A nursery batch was started.' },
+  distributions:      { label: 'distribution', type: 'distribution.created', priority: 'action', body: 'A new distribution needs approval.' },
+  survival:           { label: 'survival check', type: 'survival.created', priority: 'action', body: 'A survival check was submitted and needs verifying.' },
+  sites:              { label: 'planting site', type: 'site.created', priority: 'info', body: 'A planting site was registered.' },
+  resources:          { label: 'resource', type: 'resource.created', priority: 'action', body: 'A resource is waiting to be published.' },
+  groves:             { label: 'grove', type: 'grove.created', priority: 'action', body: 'A grove is waiting to be published.' },
+};
 
-  const singular: Record<string, string> = {
-    distributions: 'distribution', survival: 'survival check',
-    requests: 'seed request', members: 'member application', allocations: 'seed allocation',
-    nurseries: 'nursery', resources: 'resource', groves: 'grove',
-  };
-  const label = singular[module] ?? module.replace(/-/g, ' ');
-  const prefix = label.replace(/ /g, '-');
-  const type = `${prefix === 'member-application' ? 'member' : prefix === 'survival-check' ? 'survival' : prefix === 'seed-request' ? 'request' : prefix === 'seed-allocation' ? 'allocation' : prefix}.created`;
-
+/** Build a notification event for a new record. Returns null for kinds nobody needs to hear about. */
+export function creationEvent(module: string, recordRef: string, recordId: string, actorId: string): NotifyEvent | null {
+  const c = ON_CREATE[module];
+  if (!c) return null;
   return {
-    type,
-    title: recordRef ? `New ${label}: ${recordRef}` : `New ${label} submitted`,
-    body: `A new ${label} has been created and needs attention.`,
-    module,
-    recordId,
-    recordRef,
-    actorId,
-    priority: 'action',
+    type: c.type,
+    title: recordRef ? `New ${c.label}: ${recordRef}` : `New ${c.label}`,
+    body: c.body,
+    module, recordId, recordRef, actorId,
+    priority: c.priority,
   };
 }
 

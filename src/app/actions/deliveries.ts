@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import type { FormState } from './public';
+import { sendEvent } from '@/lib/notify-send';
 
 const fail = (message: string): FormState => ({ status: 'error', message });
 const UUID = z.string().uuid();
@@ -25,6 +26,12 @@ export async function recordDispatch(_prev: FormState, formData: FormData): Prom
   if (!user) return fail('Please sign in again.');
   const { error } = await sb.rpc('dispatch_delivery', { p_distribution_id: id.data, p_quantity: qty.data });
   if (error) return fail(friendly(error));
+  const { data: dist } = await sb.from('distributions').select('*').eq('id', id.data).maybeSingle();
+  const ref = String((dist as Record<string, unknown> | null)?.reference ?? '');
+  await sendEvent(sb, {
+    type: 'distribution.dispatched', priority: 'info', module: 'distributions', recordId: id.data, recordRef: ref, actorId: user.id,
+    title: `${ref || 'Distribution'}: ${qty.data.toLocaleString('en-GB')} seedlings dispatched`, body: 'Seedlings left the nursery. Waiting for the recipient to confirm they arrived.',
+  }, (dist ?? {}) as Record<string, unknown>);
   revalidatePath('/production/distributions'); revalidatePath(`/production/distributions/${id.data}`);
   return { status: 'success', message: `${qty.data.toLocaleString('en-GB')} seedlings dispatched. Stock was deducted.` };
 }
