@@ -61,7 +61,7 @@ begin
   insert into notifications (user_id, type, priority, title, body, module, record_id, record_ref, actor_id)
   select p.id, p_type, p_priority, p_title, p_body, p_module, p_record_id, p_record_ref, p_actor_id
   from profiles p
-  where p.role = any(p_roles)
+  where p.role::text = any(p_roles)
     and p.id != coalesce(p_actor_id, '00000000-0000-0000-0000-000000000000'::uuid);
     -- Don't notify the person who performed the action
 end;
@@ -129,7 +129,7 @@ stable
 as $$
   select exists (
     select 1 from profiles
-    where role = any(p_roles) and id != auth.uid() and coalesce(status, 'active') = 'active'
+    where role::text = any(p_roles) and id != auth.uid() and coalesce(status, 'active') = 'active'
   );
 $$;
 
