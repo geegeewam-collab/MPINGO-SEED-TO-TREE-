@@ -11,15 +11,19 @@ const BASE = '/production/batches';
 const one = (v: unknown): Record<string, unknown> | null => (Array.isArray(v) ? (v[0] as Record<string, unknown>) ?? null : (v as Record<string, unknown> | null));
 void one; void countyLabel; void sumNumbers; void overdue; void plural;
 
-const COLS = 'id,reference,seeds_sown,seedlings_produced,current_stock,propagation_stage,status,allocation_date,receipt_confirmed_at,creation_date,last_inspection,germination_count,loss_count,ready_count,production_status,notes,seed_lot:seed_lots(reference),nursery:nurseries(name)';
+const OLD_COLS = 'id,reference,seeds_sown,seedlings_produced,current_stock,propagation_stage,status,allocation_date,receipt_confirmed_at,creation_date,last_inspection,germination_count,loss_count,ready_count,production_status,notes,seed_lot:seed_lots(reference),nursery:nurseries(name)';
+
+// The newer columns arrive with migration 0027. Until it has been run, fall back to the older list so the page still loads.
+const COLS = OLD_COLS.replace('creation_date,', 'creation_date,sown_on,potted_count,');
 
 export default async function Page() {
   const sb = await createClient();
   const def = getModule('batches');
-  const [{ data: role }, res] = await Promise.all([
+  const [{ data: role }, first] = await Promise.all([
     sb.rpc('current_app_role'),
     sb.from('nursery_batches').select(COLS).order('created_at', { ascending: false }).limit(2000),
   ]);
+  const res = first.error?.code === '42703' ? await sb.from('nursery_batches').select(OLD_COLS).order('created_at', { ascending: false }).limit(2000) : first;
   if (res.error) {
     return (
       <div>
@@ -35,7 +39,7 @@ export default async function Page() {
   const live = all.filter((r) => r.status !== 'exhausted');
   const awaiting = live.filter((r) => r.status === 'allocated');
   const ready = live.filter((r) => r.status === 'ready');
-  const growing = live.filter((r) => ['received', 'sowing', 'growing', 'active'].includes(String(r.status)));
+  const growing = live.filter((r) => ['received', 'sowing', 'germinating', 'growing', 'active'].includes(String(r.status)));
   const kpis: KpiItem[] = [
     { label: 'Active batches', value: live.length, icon: 'factory' },
     { label: 'Seedlings in stock', value: sumNumbers(live, (r) => r.current_stock).toLocaleString('en-GB'), status: 'green', icon: 'tree' },

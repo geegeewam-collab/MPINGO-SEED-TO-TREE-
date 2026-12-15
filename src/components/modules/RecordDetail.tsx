@@ -9,7 +9,10 @@ import { fmtPct } from '@/lib/queries';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { relationLabel } from './NewRecordPage';
-import { TransitionPanel, MovementForm, GroveUpdateForm, UpdateToggle } from './ActionPanels';
+import { TransitionPanel, GroveUpdateForm, UpdateToggle } from './ActionPanels';
+import { BatchJourney } from './BatchJourney';
+import { NextStepCard, LossForm, ReviewCard } from './BatchSteps';
+import { nextStep, reportable, germinationRate } from '@/lib/batch-journey';
 import { PhotoUploader, PublicToggle, RemovePhoto } from './Photos';
 import { DispatchForm, ConfirmDeliveryForm } from './DeliveryForms';
 
@@ -19,6 +22,7 @@ const EXTRA: Record<string, [string, string][]> = {
   members: [['full_name', 'Name'], ['applicant_type', 'Type'], ['organisation_name', 'Organisation'], ['email', 'Email'], ['phone', 'Phone'], ['county', 'County'], ['location_details', 'Location'], ['experience_notes', 'Experience'], ['participation_goal', 'Hopes'], ['review_notes', 'Review notes']],
   survival: [['verification_notes', 'Reviewer note'], ['verification_date', 'Reviewed on']],
   distributions: [['dispatch_date', 'Dispatched'], ['receipt_date', 'Received']],
+  batches: [['allocation_date', 'Allocated'], ['loss_count', 'Seedlings lost'], ['seedlings_produced', 'Reported ready'], ['current_stock', 'In stock now'], ['production_review_notes', 'Review note']],
 };
 const fmt = (v: unknown): React.ReactNode => {
   if (v === null || v === undefined || v === '') return '—';
@@ -150,7 +154,22 @@ export async function RecordDetail({ slug, id, saved }: { slug: string; id: stri
       )}
       {slug === 'batches' && (
         <>
-          {['admin', 'coordinator', 'nursery_operator'].includes(role) && <MovementForm batch={id} />}
+          {(() => {
+            const canWork = ['admin', 'coordinator', 'nursery_operator'].includes(role);
+            const step = nextStep(row);
+            const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Nairobi' });
+            const rate = germinationRate(row.germination_count, row.seeds_sown);
+            return (
+              <>
+                {rate !== null && <p className="rounded-xl border bg-surface p-4 text-sm"><span className="font-medium">Germination rate {rate}%</span> <span className="text-muted-foreground">({Number(row.germination_count).toLocaleString('en-GB')} of {Number(row.seeds_sown).toLocaleString('en-GB')} seeds). This feeds back to the seed lot and its mother trees.</span></p>}
+                <BatchJourney row={row} />
+                {canWork && step !== 'done' && <NextStepCard step={step} props={{ batch: id, today, sown: Number(row.seeds_sown) || null, germinated: row.germination_count == null ? null : Number(row.germination_count), reportable: reportable(row), sownOn: row.sown_on ? String(row.sown_on) : null }} />}
+                {row.production_status === 'returned' && <p role="status" className="rounded-xl border border-warning/40 bg-warning/10 p-4 text-sm"><span className="font-medium">Returned for correction.</span> {fmt(row.production_review_notes)}</p>}
+                {['admin', 'coordinator'].includes(role) && row.production_status === 'submitted' && <ReviewCard batch={id} quantity={Math.max(Number(row.seedlings_produced) - Number(row.produced_approved ?? 0), 0)} />}
+                {canWork && ['germinating', 'growing', 'ready', 'active'].includes(status ?? '') && <LossForm batch={id} hasStock={Number(row.current_stock) > 0} />}
+              </>
+            );
+          })()}
           <div className="rounded-xl border bg-surface p-5 text-sm"><p className="font-medium">Stock history</p>
             {moves.length === 0 ? <p className="mt-2 text-muted-foreground">No stock movements recorded.</p> : (
               <table className="mt-3 w-full"><thead className="text-left text-muted-foreground"><tr><th className="py-1 font-medium">Date</th><th className="font-medium">Type</th><th className="font-medium">Quantity</th><th className="font-medium">Notes</th></tr></thead>

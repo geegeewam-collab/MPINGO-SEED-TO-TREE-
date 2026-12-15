@@ -75,7 +75,7 @@ export async function createRecord(slug: string, _prev: FormState, formData: For
   for (const f of def.fields) row[f.name] = parsed.data[f.name] ?? null;
 
   if (def.slug === 'mother-trees') Object.assign(row, { created_by: user.id, verification_status: 'pending' });
-  if (def.slug === 'batches') row.responsible_operator = role === 'nursery_operator' ? user.id : null;
+  if (def.slug === 'batches') Object.assign(row, { responsible_operator: role === 'nursery_operator' ? user.id : null, status: 'sowing', sown_on: row.sown_on ?? new Date().toISOString().slice(0, 10), propagation_stage: 'seed' });
   if (def.slug === 'groves') row.created_by = user.id;
   if (def.slug === 'sites') Object.assign(row, { created_by: user.id, responsible_grower: role === 'grower' ? user.id : null, status: 'active' });
   if (def.slug === 'distributions') {
@@ -197,21 +197,6 @@ export async function transitionRecord(_prev: FormState, formData: FormData): Pr
     extra = ` ${describe(email, sms)}`;
   }
   return { status: 'success', message: `Done: ${t.label}.${extra}` };
-}
-
-export async function recordMovement(_prev: FormState, formData: FormData): Promise<FormState> {
-  const parsed = z.object({
-    batch: UUID, kind: z.enum(['production', 'loss']),
-    quantity: z.coerce.number({ error: 'Enter a quantity' }).int('Use a whole number').positive('Quantity must be more than zero'),
-    notes: z.string().trim().max(500).optional(),
-  }).safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return fail('Please check the quantity.', { quantity: parsed.error.issues[0]?.message ?? 'Check this value' });
-  const { supabase, user } = await session();
-  const fn = parsed.data.kind === 'production' ? 'record_nursery_production' : 'record_nursery_loss';
-  const { error } = await supabase.rpc(fn, { p_batch_id: parsed.data.batch, p_quantity: parsed.data.quantity, p_responsible_user: user.id, p_notes: parsed.data.notes || null });
-  if (error) return fail(friendly(error));
-  revalidatePath(`/production/batches/${parsed.data.batch}`); revalidatePath('/production/batches');
-  return { status: 'success', message: parsed.data.kind === 'production' ? 'Production recorded and stock updated.' : 'Loss recorded and stock updated.' };
 }
 
 export async function updateRecord(slug: string, id: string, _prev: FormState, formData: FormData): Promise<FormState> {

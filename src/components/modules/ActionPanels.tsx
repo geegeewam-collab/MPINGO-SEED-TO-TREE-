@@ -1,7 +1,7 @@
 "use client";
 import { useActionState } from 'react';
 import { useState, useTransition } from 'react';
-import { transitionRecord, recordMovement, addGroveUpdate, toggleGroveUpdate } from '@/app/actions/records';
+import { transitionRecord, addGroveUpdate, toggleGroveUpdate } from '@/app/actions/records';
 import type { FormState } from '@/app/actions/public';
 import { cn } from '@/lib/utils';
 import { inputClass } from '@/components/forms/Field';
@@ -41,24 +41,6 @@ export function TransitionPanel({ slug, id, actions, askNotes, requestedQuantity
             className={cn('rounded-lg px-4 py-2 text-sm font-medium disabled:opacity-60', a.danger ? 'border border-error/40 text-error hover:bg-error/5' : 'bg-primary text-primary-foreground')}>{a.label}</button>
         ))}
       </div>
-      <Result state={state} />
-    </form>
-  );
-}
-
-export function MovementForm({ batch }: { batch: string }) {
-  const [state, action, pending] = useActionState(recordMovement, idle);
-  return (
-    <form action={action} className="space-y-3 rounded-xl border bg-surface p-5">
-      <h2 className="text-sm font-semibold">Record stock change</h2>
-      <input type="hidden" name="batch" value={batch} />
-      <div className="grid gap-3 sm:grid-cols-3">
-        <select name="kind" aria-label="Type of change" className={inputClass} defaultValue="production"><option value="production">Seedlings produced</option><option value="loss">Seedlings lost</option></select>
-        <input name="quantity" type="number" min={1} step={1} inputMode="numeric" aria-label="Quantity" placeholder="Quantity" className={inputClass} required />
-        <input name="notes" aria-label="Notes" placeholder="Notes (optional)" className={inputClass} />
-      </div>
-      {state.fieldErrors?.quantity && <p role="alert" className="text-xs text-error">{state.fieldErrors.quantity}</p>}
-      <button type="submit" disabled={pending} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60">{pending ? 'Saving…' : 'Save'}</button>
       <Result state={state} />
     </form>
   );

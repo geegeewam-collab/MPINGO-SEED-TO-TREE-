@@ -73,7 +73,7 @@ const BATCH_COLS: ListCol[] = [
 export function BatchesList({ rows, kpis, attention, canCreate }: Shared) {
   return (
     <ListPage
-      title="Nursery Batches" description="Each batch of seed sown at a nursery, through germination to seedlings ready for distribution."
+      title="Nursery Batches" description="A batch starts when seed is allocated to a nursery, then follows it through sowing, germination and potting to seedlings ready for distribution."
       createHref={canCreate ? '/production/batches/new' : undefined} createLabel="New batch"
       kpis={kpis} attention={attention} columns={BATCH_COLS} rows={rows} detailBasePath="/production/batches"
       footnote={`Showing the latest ${rows.length} batches. Germination is shown only once a count has been recorded.`}
@@ -83,9 +83,10 @@ export function BatchesList({ rows, kpis, attention, canCreate }: Shared) {
         tabs: [
           { id: 'info', label: 'Info', content: <Facts items={[
             ['Nursery', show(r.nursery_name)], ['Seed lot', show(r.lot_ref)], ['Stage', show(String(r.propagation_stage ?? '').replace(/_/g, ' '))],
-            ['Allocated', date(r.allocation_date)], ['Sown', date(r.creation_date)],
+            ['Allocated', date(r.allocation_date)], ['Sown', date(r.sown_on ?? r.creation_date)],
             ['Seeds sown', count(r.seeds_sown)],
             ['Germinated', r.germination_count != null ? `${count(r.germination_count)} (${rate(r.germination_count, r.seeds_sown)})` : 'Not recorded'],
+            ['Potted into tubes', r.potted_count != null ? count(r.potted_count) : 'Not recorded'],
             ['Lost', r.loss_count != null ? count(r.loss_count) : 'Not recorded'],
             ['Ready for distribution', r.ready_count != null ? count(r.ready_count) : 'Not recorded'],
             ['Production report', show(r.production_status)],
