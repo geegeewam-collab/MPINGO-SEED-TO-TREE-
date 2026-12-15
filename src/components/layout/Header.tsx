@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { Menu, Wifi, WifiOff, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { locate } from './nav';
+import NotificationBell from './NotificationBell';
 
 function subscribe(cb: () => void) {
   window.addEventListener('online', cb);
@@ -50,6 +51,7 @@ export function Header({ name, role, userId, onMenu, onCollapse }: HeaderProps) 
           {online ? 'Online' : 'Offline'}
         </span>
         {waiting > 0 && <Link href="/field" className="rounded-full bg-gold px-2.5 py-1 text-xs font-medium text-primary-deep" role="status">{waiting} waiting to send</Link>}
+        <NotificationBell />
         <div className="hidden text-right sm:block">
           <p className="text-sm font-medium leading-none">{name}</p>
           <p className="mt-1 text-xs capitalize text-white/70">{role.replace('_', ' ')}</p>

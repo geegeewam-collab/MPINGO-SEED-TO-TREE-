@@ -3,7 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { headers } from 'next/headers';
 import QRCode from 'qrcode';
 import { createClient } from '@/lib/supabase/server';
-import { getModule, RELATIONS, PHOTO_ENTITY_TYPE } from '@/lib/modules';
+import { getModule, recordCreator, RELATIONS, PHOTO_ENTITY_TYPE } from '@/lib/modules';
 import { calculateSurvivalMetrics } from '@/lib/calculations/survival';
 import { fmtPct } from '@/lib/queries';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -63,11 +63,19 @@ export async function RecordDetail({ slug, id, saved }: { slug: string; id: stri
 
   const status = slug === 'groves' ? (row.is_published ? 'published' : 'draft') : def.statusColumn ? String(row[def.statusColumn]) : null;
   const title = String(row.title ?? row.reference ?? row.full_name ?? def.singular);
-  const mine = slug === 'survival' && row.observer_id === user.id;
+  const isCreator = recordCreator(row) === user.id;
   const editable = def.createRoles.length > 0 && (def.editRoles ?? def.createRoles).includes(role)
     && (!def.editWhen || !status || def.editWhen.includes(status))
     && !(slug === 'survival' && role === 'coordinator' && row.observer_id !== user.id);
-  const available = (def.transitions ?? []).filter((t) => status !== null && t.from.includes(status) && t.roles.includes(role));
+  const eligible = (def.transitions ?? []).filter((t) => status !== null && t.from.includes(status) && t.roles.includes(role));
+  // Separation of duties: the creator does not see approve/verify buttons, unless nobody else could make the decision.
+  const blocked = isCreator ? eligible.filter((t) => t.notSelf) : [];
+  let soleApprover = false;
+  if (blocked.length > 0) {
+    const { data: other } = await sb.rpc('has_other_approver', { p_roles: Array.from(new Set(blocked.flatMap((t) => t.roles))) });
+    soleApprover = other === false;
+  }
+  const available = eligible.filter((t) => soleApprover || !(t.notSelf && isCreator));
 
   // Section data
   let qr: { svg: string; url: string } | null = null;
@@ -270,8 +278,10 @@ export async function RecordDetail({ slug, id, saved }: { slug: string; id: stri
           </div>
         </>
       )}
-      {mine && status === 'submitted' && <p className="rounded-lg border bg-surface p-4 text-sm text-muted-foreground">You submitted this check, so a different verifier must review it.</p>}
-      {available.length > 0 && !mine && <TransitionPanel slug={slug} id={id} actions={available.map((t) => ({ to: t.to, label: t.label, danger: t.danger }))} askNotes={available.some((t) => t.needsNotes) || !!def.notesColumn} requestedQuantity={slug === 'requests' ? Number(row.requested_quantity) || undefined : undefined} />}
+      {blocked.length > 0 && !soleApprover && (
+        <p className="rounded-lg border bg-surface p-4 text-sm text-muted-foreground">You created this record. Someone else will review and approve it.</p>
+      )}
+      {available.length > 0 && <TransitionPanel slug={slug} id={id} actions={available.map((t) => ({ to: t.to, label: t.label, danger: t.danger }))} askNotes={available.some((t) => t.needsNotes) || !!def.notesColumn} requestedQuantity={slug === 'requests' ? Number(row.requested_quantity) || undefined : undefined} />}
     </div>
   );
 }

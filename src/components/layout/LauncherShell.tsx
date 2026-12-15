@@ -2,7 +2,8 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Bell, MessageCircle, Menu, Search, User, LogOut, Settings } from 'lucide-react';
+import { MessageCircle, Menu, Search, User, LogOut, Settings } from 'lucide-react';
+import NotificationBell from './NotificationBell';
 import { subscribeQueue, getQueueCount, refreshQueueCount } from '@/lib/offline/db';
 import { OnlineStatus } from '@/components/ui/OnlineStatus';
 import { apps, settingsNav, type NavItem } from './nav';
@@ -89,10 +90,7 @@ export function LauncherShell({ name, role, userId, children }: { name: string; 
           {waiting > 0 && (
             <Link href="/field" role="status" className="mr-2 rounded-full bg-gold px-2.5 py-1 text-xs font-semibold text-primary-deep">{waiting} waiting to send</Link>
           )}
-          {/* Notifications and messages arrive in a later phase — shown, not yet active. */}
-          <button className={`${iconBtn} cursor-not-allowed opacity-80`} aria-label="Notifications (coming soon)" aria-disabled="true" title="Notifications — coming soon">
-            <Bell size={22} strokeWidth={1.75} />
-          </button>
+          <NotificationBell />
           <button className={`${iconBtn} cursor-not-allowed opacity-80`} aria-label="Messages (coming soon)" aria-disabled="true" title="Messages — coming soon">
             <MessageCircle size={22} strokeWidth={1.75} />
           </button>

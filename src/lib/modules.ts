@@ -4,7 +4,7 @@ export interface FieldDef {
   name: string; label: string; type: FieldType; required?: boolean; options?: Opt[]; relation?: string;
   hint?: string; defaultValue?: string; min?: number;
 }
-export interface Transition { from: string[]; to: string; label: string; roles: string[]; needsNotes?: boolean; danger?: boolean }
+export interface Transition { from: string[]; to: string; label: string; roles: string[]; needsNotes?: boolean; danger?: boolean; notSelf?: boolean }
 export interface ModuleDef {
   slug: string; title: string; singular: string; table: string; basePath: string;
   createRoles: string[]; fields: FieldDef[]; coords?: boolean; sources?: boolean;
@@ -66,7 +66,7 @@ export const MODULES: ModuleDef[] = [
   { slug: 'mother-trees', title: 'Mother Trees', singular: 'mother tree', table: 'mother_trees', basePath: '/provenance/mother-trees', createRoles: STAFF, coords: true,
     statusColumn: 'verification_status',
     transitions: [
-      { from: ['pending', 'requires_review'], to: 'verified', label: 'Mark verified', roles: STAFF },
+      { from: ['pending', 'requires_review'], to: 'verified', label: 'Mark verified', roles: STAFF, notSelf: true },
       { from: ['pending', 'verified'], to: 'requires_review', label: 'Needs review', roles: STAFF },
     ],
     fields: [
@@ -136,7 +136,7 @@ export const MODULES: ModuleDef[] = [
   { slug: 'allocations', title: 'Seed Allocations', singular: 'allocation', table: 'seed_lot_allocations', basePath: '/provenance/allocations', createRoles: STAFF, editRoles: [], // quantities are fixed once allocated; cancel and re-allocate instead
     statusColumn: 'status',
     transitions: [
-      { from: ['pending'], to: 'confirmed', label: 'Confirm received', roles: [...STAFF, 'nursery_operator'] },
+      { from: ['pending'], to: 'confirmed', label: 'Confirm received', roles: [...STAFF, 'nursery_operator'], notSelf: true },
       { from: ['pending'], to: 'cancelled', label: 'Cancel allocation', roles: STAFF, danger: true },
     ],
     fields: [
@@ -150,8 +150,8 @@ export const MODULES: ModuleDef[] = [
     ] },
   { slug: 'nurseries', title: 'Nurseries', singular: 'nursery', table: 'nurseries', basePath: '/production/nurseries', createRoles: STAFF, statusColumn: 'approval_status',
     transitions: [
-      { from: ['pending', 'rejected'], to: 'approved', label: 'Approve nursery', roles: STAFF },
-      { from: ['pending', 'approved'], to: 'rejected', label: 'Reject', roles: STAFF, danger: true },
+      { from: ['pending', 'rejected'], to: 'approved', label: 'Approve nursery', roles: STAFF, notSelf: true },
+      { from: ['pending', 'approved'], to: 'rejected', label: 'Reject', roles: STAFF, danger: true, notSelf: true },
     ],
     fields: [
       { name: 'name', label: 'Nursery name', type: 'text', required: true },
@@ -178,7 +178,7 @@ export const MODULES: ModuleDef[] = [
     ], photos: 'required' },
   { slug: 'distributions', title: 'Distributions', singular: 'distribution', table: 'distributions', basePath: '/production/distributions', createRoles: STAFF, statusColumn: 'status', editWhen: ['draft'], lockedOnEdit: ['source_batch_id'],
     transitions: [
-      { from: ['draft'], to: 'approved', label: 'Approve', roles: STAFF },
+      { from: ['draft'], to: 'approved', label: 'Approve', roles: STAFF, notSelf: true },
       { from: ['approved'], to: 'dispatched', label: 'Dispatch everything now', roles: ['admin', 'coordinator', 'nursery_operator'] },
       { from: ['draft', 'approved'], to: 'cancelled', label: 'Cancel', roles: STAFF, danger: true },
     ],
@@ -213,9 +213,9 @@ export const MODULES: ModuleDef[] = [
   { slug: 'survival', title: 'Survival Checks', singular: 'survival check', table: 'survival_checks', basePath: '/restoration/survival', createRoles: [...STAFF, 'verifier'], editRoles: [...STAFF, 'verifier'], lockedOnEdit: ['planting_event_id'], editWhen: ['submitted', 'requires_correction'],
     statusColumn: 'submission_status', notesColumn: 'verification_notes',
     transitions: [
-      { from: ['submitted'], to: 'verified', label: 'Verify', roles: ['admin', 'verifier'] },
-      { from: ['submitted'], to: 'requires_correction', label: 'Ask for correction', roles: ['admin', 'verifier'], needsNotes: true },
-      { from: ['submitted'], to: 'rejected', label: 'Reject', roles: ['admin', 'verifier'], needsNotes: true, danger: true },
+      { from: ['submitted'], to: 'verified', label: 'Verify', roles: ['admin', 'verifier'], notSelf: true },
+      { from: ['submitted'], to: 'requires_correction', label: 'Ask for correction', roles: ['admin', 'verifier'], needsNotes: true, notSelf: true },
+      { from: ['submitted'], to: 'rejected', label: 'Reject', roles: ['admin', 'verifier'], needsNotes: true, danger: true, notSelf: true },
     ],
     fields: [
       { name: 'planting_event_id', label: 'Planting event', type: 'relation', relation: 'events', required: true },
@@ -230,9 +230,9 @@ export const MODULES: ModuleDef[] = [
   { slug: 'requests', title: 'Seed Requests', singular: 'seed request', table: 'seed_requests', basePath: '/network/requests', createRoles: [],
     statusColumn: 'status', notesColumn: 'review_notes', reviewerColumn: 'reviewed_by',
     transitions: [
-      { from: ['submitted'], to: 'under_review', label: 'Start review', roles: STAFF },
-      { from: ['under_review'], to: 'approved', label: 'Approve', roles: STAFF },
-      { from: ['under_review'], to: 'rejected', label: 'Reject', roles: STAFF, needsNotes: true, danger: true },
+      { from: ['submitted'], to: 'under_review', label: 'Start review', roles: STAFF, notSelf: true },
+      { from: ['under_review'], to: 'approved', label: 'Approve', roles: STAFF, notSelf: true },
+      { from: ['under_review'], to: 'rejected', label: 'Reject', roles: STAFF, needsNotes: true, danger: true, notSelf: true },
       { from: ['approved'], to: 'fulfilled', label: 'Mark fulfilled', roles: STAFF },
       { from: ['submitted', 'under_review', 'approved'], to: 'cancelled', label: 'Cancel', roles: STAFF, needsNotes: true, danger: true },
     ], fields: [
@@ -272,8 +272,8 @@ export const MODULES: ModuleDef[] = [
   { slug: 'members', title: 'Network Members', singular: 'application', table: 'member_applications', basePath: '/management/members', createRoles: [],
     statusColumn: 'status', notesColumn: 'review_notes', reviewerColumn: 'reviewed_by',
     transitions: [
-      { from: ['pending'], to: 'approved', label: 'Approve', roles: STAFF },
-      { from: ['pending'], to: 'rejected', label: 'Reject', roles: STAFF, needsNotes: true, danger: true },
+      { from: ['pending'], to: 'approved', label: 'Approve', roles: STAFF, notSelf: true },
+      { from: ['pending'], to: 'rejected', label: 'Reject', roles: STAFF, needsNotes: true, danger: true, notSelf: true },
     ], fields: [
       { name: 'full_name', label: 'Full name', type: 'text' },
       { name: 'email', label: 'Email', type: 'text' },
@@ -292,7 +292,7 @@ export const MODULES: ModuleDef[] = [
     ] },
   { slug: 'groves', title: 'Sponsor Groves', singular: 'grove', table: 'groves', basePath: '/impact/groves', createRoles: STAFF, statusColumn: 'is_published',
     transitions: [
-      { from: ['draft'], to: 'published', label: 'Publish grove', roles: STAFF },
+      { from: ['draft'], to: 'published', label: 'Publish grove', roles: STAFF, notSelf: true },
       { from: ['published'], to: 'draft', label: 'Unpublish', roles: STAFF, danger: true },
     ],
     fields: [
@@ -308,7 +308,7 @@ export const MODULES: ModuleDef[] = [
 MODULES.push({ slug: 'resources', title: 'Resources', singular: 'resource', table: 'resources', basePath: '/management/resources', createRoles: STAFF,
   statusColumn: 'approval_status', reviewerColumn: 'reviewed_by',
   transitions: [
-    { from: ['draft'], to: 'approved', label: 'Publish to the library', roles: STAFF },
+    { from: ['draft'], to: 'approved', label: 'Publish to the library', roles: STAFF, notSelf: true },
     { from: ['approved'], to: 'draft', label: 'Take down', roles: STAFF, danger: true },
   ],
   fields: [
@@ -370,3 +370,7 @@ export function checkSeedQuantities(slug: string, unit: unknown, values: Record<
   }
   return errors;
 }
+
+/** Who made this record: the creator column, or the observer for survival checks. */
+export const recordCreator = (row: Record<string, unknown>): string | null =>
+  typeof row.created_by === 'string' ? row.created_by : typeof row.observer_id === 'string' ? row.observer_id : null;

@@ -3,9 +3,11 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
-import { checkSeedQuantities, getModule, COORD_BOX, type FieldDef } from '@/lib/modules';
+import { checkSeedQuantities, getModule, recordCreator, COORD_BOX, type FieldDef } from '@/lib/modules';
 import type { FormState } from './public';
 import { sendEmail, sendSms, describe, type SendResult } from '@/lib/notify';
+import { transitionEvent, creationEvent } from '@/lib/notify-config';
+import { sendEvent, markActioned } from '@/lib/notify-send';
 
 type Row = Record<string, unknown>;
 const fail = (message: string, fieldErrors?: Record<string, string>): FormState => ({ status: 'error', message, fieldErrors });
@@ -130,6 +132,10 @@ export async function createRecord(slug: string, _prev: FormState, formData: For
     if (error) return fail(friendly(error));
     id = String((data as Row).id);
   }
+  // In-app notification for records that need someone else's review
+  const cevt = creationEvent(slug, String(row.reference ?? row.title ?? row.full_name ?? ''), id, user.id);
+  if (cevt) await sendEvent(supabase, cevt, row);
+
   revalidatePath(def.basePath);
   redirect(`${def.basePath}/${id}?saved=1`);
 }
@@ -147,6 +153,11 @@ export async function transitionRecord(_prev: FormState, formData: FormData): Pr
   const t = def.transitions.find((x) => x.to === to && x.from.includes(current));
   if (!t) return fail('That change is not allowed from the current status.');
   if (!t.roles.includes(role)) return fail('Your role cannot make this change.');
+  if (t.notSelf && recordCreator(r) === user.id) {
+    // Separation of duties: someone else decides, unless nobody else could.
+    const { data: other } = await supabase.rpc('has_other_approver', { p_roles: t.roles });
+    if (other !== false) return fail('You created this record, so someone else needs to review it.');
+  }
   if (t.needsNotes && notes.length < 3) return fail('Please add a short note explaining this decision.', { notes: 'A note is required' });
 
   // Partial approval: staff may approve fewer than were asked for. Left as the full amount, nothing is stored.
@@ -185,6 +196,11 @@ export async function transitionRecord(_prev: FormState, formData: FormData): Pr
     if (e) return fail(friendly(e));
     if (!upd || upd.length === 0) return fail('The change was not saved. You may not have permission, or the record changed. Refresh and try again.');
   }
+  // In-app notifications
+  const evt = transitionEvent(slug, current, to, String(r.reference ?? r.title ?? r.full_name ?? ''), id, user.id);
+  await markActioned(supabase, slug, id); // whoever acted, the earlier "needs you" notices on this record are done
+  if (evt) await sendEvent(supabase, evt, r); // after, so the new notice is not closed straight away
+
   revalidatePath(def.basePath); revalidatePath(`${def.basePath}/${id}`);
   let extra = '';
   if ((slug === 'requests' || slug === 'members') && ['approved', 'rejected', 'fulfilled', 'cancelled', 'under_review'].includes(to) && r.email) {
