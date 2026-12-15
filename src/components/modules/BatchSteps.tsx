@@ -45,7 +45,7 @@ function ReportForm({ batch, reportable }: { batch: string; reportable: number }
       <p className="text-xs text-muted-foreground">How many seedlings are now big enough to leave the nursery. A coordinator checks this before it counts as stock. You can report again as more become ready.</p>
       <div className="flex flex-wrap items-end gap-3">
         <label className="text-sm font-medium">Seedlings ready
-          <input name="count" type="number" min={1} max={reportable || undefined} step={1} inputMode="numeric" defaultValue={reportable || undefined} required className={`${inputClass} mt-1 w-40`} />
+          <input name="count" type="number" min={1} step={1} inputMode="numeric" defaultValue={reportable || undefined} required className={`${inputClass} mt-1 w-40`} />
         </label>
         <button type="submit" disabled={pending} className={btn}>{pending ? 'Sending…' : 'Send for review'}</button>
       </div>
@@ -74,7 +74,7 @@ export function NextStepCard({ step, props }: { step: Step; props: StepProps }) 
     </div>));
   if (step === 'potting') return wrap('Record potting into tubes', null,
     <CountDateForm batch={batch} action={recordPotting} label="Seedlings potted" hint="How many seedlings you moved into planting tubes." button="Record potting" defaultCount={germinated} today={today} min={sownOn} />);
-  if (step === 'report') return wrap('Report seedlings ready', null, <ReportForm batch={batch} reportable={reportable} />);
+  if (step === 'report') return wrap('Report seedlings ready', null, <ReportForm key={reportable} batch={batch} reportable={reportable} />);
   if (step === 'review') return <section className="rounded-xl border bg-surface p-5 text-sm text-muted-foreground" aria-label="Next step"><p className="font-semibold text-foreground">Waiting for review</p><p className="mt-1">A coordinator is checking the seedlings you reported. They become stock once approved.</p></section>;
   return null;
 }

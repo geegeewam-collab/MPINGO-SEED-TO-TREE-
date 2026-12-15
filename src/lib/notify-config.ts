@@ -52,6 +52,9 @@ const ROUTE: Record<string, string[]> = {
   'nursery.approved':             ['admin', 'coordinator'],
   'nursery.rejected':             ['admin', 'coordinator'],
   'batch.received':               ['admin', 'coordinator'],
+  'batch.sown':                   ['admin', 'coordinator'],
+  'batch.germinated':             ['admin', 'coordinator'],
+  'batch.potted':                 ['admin', 'coordinator'],
   'batch.production-submitted':   ['admin', 'coordinator'],
   'batch.production-approved':    ['admin', 'coordinator'],
   'batch.production-returned':    ['admin', 'coordinator'],
@@ -184,3 +187,20 @@ const NURSERY_TARGETED = new Set([
   'distribution.approved', 'batch.production-approved', 'batch.production-returned',
 ]);
 export const isNurseryTargeted = (eventType: string) => NURSERY_TARGETED.has(eventType);
+
+/** Events for the steps a nursery records on a batch (sowing, germination, potting, ready report, review). */
+export function batchEvent(
+  step: 'sown' | 'germinated' | 'potted' | 'production-submitted' | 'production-approved' | 'production-returned',
+  recordRef: string, recordId: string, actorId: string, detail = '',
+): NotifyEvent {
+  const text: Record<typeof step, [string, string, NotifyPriority]> = {
+    sown: ['sowing recorded', 'Seed has been sown.', 'info'],
+    germinated: ['germination recorded', 'Germination has been counted.', 'info'],
+    potted: ['potting recorded', 'Seedlings have been potted into tubes.', 'info'],
+    'production-submitted': ['seedlings reported ready', 'The nursery reported seedlings ready. Review the number before it counts as stock.', 'action'],
+    'production-approved': ['seedlings approved as stock', 'The reported seedlings are now in stock.', 'info'],
+    'production-returned': ['report returned for correction', 'The report was sent back to the nursery.', 'action'],
+  };
+  const [label, body, priority] = text[step];
+  return { type: `batch.${step}`, title: recordRef ? `${recordRef}: ${label}` : `Batch ${label}`, body: detail ? `${body} ${detail}` : body, module: 'batches', recordId, recordRef, actorId, priority };
+}

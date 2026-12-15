@@ -7,6 +7,8 @@ import { sendEmail, notifyStaff } from '@/lib/notify';
 
 export interface FormState { status: 'idle' | 'success' | 'error'; message?: string; fieldErrors?: Record<string, string>; reference?: string }
 
+// A blank optional field arrives as '' from the browser. Treat it as "not given", not as 0 or an invalid choice.
+const blankAsMissing = (v: unknown) => (typeof v === 'string' && v.trim() === '' ? undefined : v);
 const optional = (max: number) => z.string().trim().max(max).optional().transform((v) => (v ? v : null));
 // Kenya phone: +254XXXXXXXXX or 07XXXXXXXX or 01XXXXXXXX
 const kenyaPhone = z.string().trim().min(10, 'Enter a valid phone number').max(15).regex(
@@ -42,8 +44,8 @@ const requestSchema = z.object({
   requested_quantity: z.coerce.number({ error: 'Enter a quantity' }).int('Use a whole number').positive('Quantity must be more than zero').max(1_000_000),
   unit: z.enum(['kg', 'seeds', 'seedlings']),
   intended_use: z.string().trim().min(5, 'Tell us briefly what you plan to do with them').max(1000),
-  land_area_acres: z.coerce.number().positive('Enter a positive number').max(100_000).optional().transform((v) => v ?? null),
-  land_tenure: z.enum(['owned', 'leased', 'communal', 'government']).optional().transform((v) => v ?? null),
+  land_area_acres: z.preprocess(blankAsMissing, z.coerce.number().positive('Enter a positive number').max(100_000).optional()).transform((v) => v ?? null),
+  land_tenure: z.preprocess(blankAsMissing, z.enum(['owned', 'leased', 'communal', 'government']).optional()).transform((v) => v ?? null),
   county: z.string().trim().min(2, 'Enter the county where they will be grown').max(100),
   ward: optional(100),
   destination_details: optional(300),
