@@ -149,6 +149,22 @@ export async function transitionRecord(_prev: FormState, formData: FormData): Pr
   if (!t.roles.includes(role)) return fail('Your role cannot make this change.');
   if (t.needsNotes && notes.length < 3) return fail('Please add a short note explaining this decision.', { notes: 'A note is required' });
 
+  // Partial approval: staff may approve fewer than were asked for. Left as the full amount, nothing is stored.
+  let approvedQty: number | null = null;
+  if (def.slug === 'requests' && to === 'approved') {
+    const asked = Number(r.requested_quantity) || 0;
+    const raw = String(formData.get('approved_quantity') ?? '').trim();
+    if (raw && asked > 0) {
+      const n = Number(raw);
+      if (!Number.isInteger(n) || n < 1) return fail('Enter a whole number of seedlings to approve.', { approved_quantity: 'Use a whole number of 1 or more' });
+      if (n > asked) return fail(`You cannot approve more than was asked for (${asked}).`, { approved_quantity: `At most ${asked}` });
+      if (n < asked) {
+        if (notes.length < 3) return fail('Please add a short note explaining why only part of the request was approved.', { notes: 'A note is required for a partial approval' });
+        approvedQty = n;
+      }
+    }
+  }
+
   if (def.slug === 'allocations' && to === 'confirmed') {
     // Nursery operators may only confirm their own nursery's seed, so this goes through a checked database function.
     const { error: e } = await supabase.rpc('confirm_seed_allocation', { p_allocation_id: id });
@@ -162,6 +178,7 @@ export async function transitionRecord(_prev: FormState, formData: FormData): Pr
     else patch[def.statusColumn ?? 'status'] = to;
     if (def.notesColumn && notes) patch[def.notesColumn] = notes;
     if (def.reviewerColumn) patch[def.reviewerColumn] = user.id;
+    if (def.slug === 'requests' && to === 'approved') patch.approved_quantity = approvedQty;
     if (def.slug === 'distributions' && to === 'received') patch.receipt_date = new Date().toISOString();
     if (def.slug === 'seed-lots' && to === 'received') Object.assign(patch, { received_by: user.id, ...(r.date_received ? {} : { date_received: new Date().toISOString().slice(0, 10) }) });
     const { data: upd, error: e } = await supabase.from(def.table).update(patch).eq('id', id).select('id');
@@ -174,7 +191,7 @@ export async function transitionRecord(_prev: FormState, formData: FormData): Pr
     const name = String(r.requester_name ?? r.full_name ?? 'there');
     const what = slug === 'requests' ? 'seed request' : 'membership application';
     const line: Record<string, string> = { approved: 'has been approved', rejected: 'could not be approved', fulfilled: 'has been fulfilled', cancelled: 'has been cancelled', under_review: 'is now being reviewed' };
-    const text = `Hello ${name},\n\nYour ${what} ${line[to]}.${notes ? `\n\nNote from the coordinator: ${notes}` : ''}\n\nMpingo Restoration Initiative network`;
+    const text = `Hello ${name},\n\nYour ${what} ${line[to]}${approvedQty ? `, for ${approvedQty.toLocaleString('en-GB')} of the ${Number(r.requested_quantity).toLocaleString('en-GB')} you asked for` : ''}.${notes ? `\n\nNote from the coordinator: ${notes}` : ''}\n\nMpingo Restoration Initiative network`;
     const email: SendResult = await sendEmail(String(r.email), `Your ${what}`, text);
     const sms: SendResult | undefined = r.phone ? await sendSms(String(r.phone), `Your ${what} ${line[to]}. Check your email for details.`) : undefined;
     extra = ` ${describe(email, sms)}`;

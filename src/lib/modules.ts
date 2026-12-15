@@ -265,7 +265,8 @@ export const MODULES: ModuleDef[] = [
       { name: 'request_type', label: 'Request type', type: 'select', options: [
         { value: 'seedlings', label: 'Seedlings' }, { value: 'seeds', label: 'Seeds' }, { value: 'both', label: 'Both' },
       ] },
-      { name: 'requested_quantity', label: 'Quantity', type: 'int' },
+      { name: 'requested_quantity', label: 'Quantity requested', type: 'int' },
+      { name: 'approved_quantity', label: 'Quantity approved', type: 'int', hint: 'Left empty means the full quantity was approved.' },
       { name: 'unit', label: 'Unit', type: 'text' },
       { name: 'species_preference', label: 'Species preference', type: 'text' },
       { name: 'intended_use', label: 'Intended use', type: 'textarea' },

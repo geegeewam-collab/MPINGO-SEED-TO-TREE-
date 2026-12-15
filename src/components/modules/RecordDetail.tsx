@@ -246,7 +246,7 @@ export async function RecordDetail({ slug, id, saved }: { slug: string; id: stri
         </>
       )}
       {mine && status === 'submitted' && <p className="rounded-lg border bg-surface p-4 text-sm text-muted-foreground">You submitted this check, so a different verifier must review it.</p>}
-      {available.length > 0 && !mine && <TransitionPanel slug={slug} id={id} actions={available.map((t) => ({ to: t.to, label: t.label, danger: t.danger }))} askNotes={available.some((t) => t.needsNotes) || !!def.notesColumn} />}
+      {available.length > 0 && !mine && <TransitionPanel slug={slug} id={id} actions={available.map((t) => ({ to: t.to, label: t.label, danger: t.danger }))} askNotes={available.some((t) => t.needsNotes) || !!def.notesColumn} requestedQuantity={slug === 'requests' ? Number(row.requested_quantity) || undefined : undefined} />}
     </div>
   );
 }

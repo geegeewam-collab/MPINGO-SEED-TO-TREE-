@@ -14,12 +14,20 @@ function Result({ state }: { state: FormState }) {
   return null;
 }
 
-export function TransitionPanel({ slug, id, actions, askNotes }: { slug: string; id: string; actions: { to: string; label: string; danger?: boolean }[]; askNotes: boolean }) {
+export function TransitionPanel({ slug, id, actions, askNotes, requestedQuantity }: { slug: string; id: string; actions: { to: string; label: string; danger?: boolean }[]; askNotes: boolean; requestedQuantity?: number }) {
   const [state, action, pending] = useActionState(transitionRecord, idle);
   return (
     <form action={action} className="space-y-3 rounded-xl border bg-surface p-5">
       <h2 className="text-sm font-semibold">Actions</h2>
       <input type="hidden" name="slug" value={slug} /><input type="hidden" name="id" value={id} />
+      {slug === 'requests' && actions.some((a) => a.to === 'approved') && requestedQuantity ? (
+        <div className="space-y-1.5">
+          <label htmlFor="approved_quantity" className="text-sm text-muted-foreground">Quantity to approve (asked for {requestedQuantity.toLocaleString('en-GB')})</label>
+          <input id="approved_quantity" name="approved_quantity" type="number" min={1} max={requestedQuantity} defaultValue={requestedQuantity} inputMode="numeric" className={`${inputClass} w-40`} />
+          <p className="text-xs text-muted-foreground">Enter less than was asked for to approve only part of the request. Add a note saying why.</p>
+          {state.fieldErrors?.approved_quantity && <p role="alert" className="text-xs text-error">{state.fieldErrors.approved_quantity}</p>}
+        </div>
+      ) : null}
       {askNotes && (
         <div className="space-y-1.5">
           <label htmlFor="notes" className="text-sm text-muted-foreground">Note (required for some decisions)</label>
