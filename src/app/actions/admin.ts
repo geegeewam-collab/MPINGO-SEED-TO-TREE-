@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import type { FormState } from './public';
 
-export const ROLES = ['admin', 'coordinator', 'verifier', 'nursery_operator', 'grower', 'sponsor', 'pending'] as const;
+const ROLES = ['admin', 'coordinator', 'verifier', 'nursery_operator', 'grower', 'sponsor', 'pending'] as const;
 const fail = (message: string): FormState => ({ status: 'error', message });
 
 async function admin() {
