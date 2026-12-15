@@ -154,7 +154,7 @@ export async function transitionRecord(_prev: FormState, formData: FormData): Pr
     const { error: e } = await supabase.rpc('confirm_seed_allocation', { p_allocation_id: id });
     if (e) return fail(friendly(e));
   } else if (def.slug === 'distributions' && to === 'dispatched') {
-    const { error: e } = await supabase.rpc('dispatch_nursery_batch', { p_distribution_id: id, p_responsible_user: user.id });
+    const { error: e } = await supabase.rpc('dispatch_delivery', { p_distribution_id: id });
     if (e) return fail(friendly(e));
   } else {
     const patch: Row = {};

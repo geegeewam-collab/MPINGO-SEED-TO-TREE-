@@ -38,6 +38,22 @@ describe('Grow lists', () => {
     expect(screen.queryByText(/trees planted/i, { selector: 'dt' })).toBeNull();
   });
 
+  it('distribution panel reconciles sent against received', () => {
+    const rows = [{ id: 'd2', reference: 'DIST-2', site_name: 'Hill Site', quantity: 300, status: 'dispatched', sent: 200, got: 190, short: 10 }];
+    render(<DistributionsList rows={rows} kpis={[]} attention={[]} canCreate={false} />);
+    fireEvent.click(screen.getByText('Hill Site'));
+    expect(screen.getByText('Sent so far')).toBeInTheDocument();
+    expect(screen.getByText('10 fewer arrived than were sent')).toBeInTheDocument();
+  });
+
+  it('nursery panel says whether MRI supports it directly', () => {
+    const rows = [{ id: 'n2', reference: 'NUR-2', name: 'Tubes Nursery', approval_status: 'approved', verification_status: 'unverified', mri_supported: true }];
+    render(<NurseriesList rows={rows} kpis={[]} attention={[]} canCreate={false} />);
+    fireEvent.click(screen.getByText('Tubes Nursery'));
+    expect(screen.getByText('Directly supported by MRI')).toBeInTheDocument();
+    expect(screen.getByText('Yes')).toBeInTheDocument();
+  });
+
   it('nursery list shows stock and hides create without permission', () => {
     const rows = [{ id: 'n1', reference: 'NUR-1', name: 'Kwale Nursery', county_label: 'Kwale', stock_label: '1,200', approval_status: 'approved', verification_status: 'verified', batch_count: 2, stock: 1200 }];
     render(<NurseriesList rows={rows} kpis={[]} attention={[]} canCreate={false} />);

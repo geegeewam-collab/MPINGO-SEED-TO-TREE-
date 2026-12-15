@@ -16,7 +16,7 @@ export default async function Page() {
   const def = getModule('nurseries');
   const [{ data: role }, res, batches] = await Promise.all([
     sb.rpc('current_app_role'),
-    sb.from('nurseries').select('id,reference,name,general_location,county,approval_status,verification_status,capacity_seedlings,created_at').order('created_at', { ascending: false }).limit(1000),
+    sb.from('nurseries').select('*').order('created_at', { ascending: false }).limit(1000),
     sb.from('nursery_batches').select('nursery_id,current_stock,status').limit(5000),
   ]);
   if (res.error) {
@@ -37,11 +37,12 @@ export default async function Page() {
   });
   const approved = all.filter((r) => r.approval_status === 'approved');
   const pending = all.filter((r) => r.approval_status === 'pending');
+  const supported = approved.filter((r) => r.mri_supported === true);
   const kpis: KpiItem[] = [
     { label: 'Approved nurseries', value: approved.length, status: 'green', icon: 'factory' },
     { label: 'Awaiting approval', value: pending.length, status: pending.length ? 'amber' : 'muted', icon: 'hourglass' },
     { label: 'Seedlings in stock', value: sumNumbers(approved, (r) => r.stock).toLocaleString('en-GB'), icon: 'tree' },
-    { label: 'Capacity per season', value: sumNumbers(approved, (r) => r.capacity_seedlings).toLocaleString('en-GB'), icon: 'boxes' },
+    { label: 'Directly supported by MRI', value: supported.length, target: approved.length, icon: 'shield' },
   ];
   const waiting = overdue(pending, 'created_at', WAIT_NURSERY_APPROVAL_DAYS);
   const attention: AttentionItem[] = waiting.count

@@ -159,6 +159,7 @@ export const MODULES: ModuleDef[] = [
       COUNTY_FIELD,
       { name: 'responsible_operator', label: 'Nursery operator', type: 'relation', relation: 'operators', hint: 'The person who runs this nursery. They can then record batches and stock for it.' },
       { name: 'capacity_seedlings', label: 'Capacity (seedlings/season)', type: 'int', hint: 'Maximum seedling production capacity per season.' },
+      { name: 'mri_supported', label: 'Directly supported by MRI', type: 'select', defaultValue: 'false', options: [{ value: 'false', label: 'No' }, { value: 'true', label: 'Yes' }], hint: 'Yes if MRI gives this nursery direct support such as seed, planting tubes or technical guidance.' },
     ] },
   { slug: 'batches', title: 'Nursery Batches', singular: 'nursery batch', table: 'nursery_batches', basePath: '/production/batches', createRoles: [...STAFF, 'nursery_operator'], lockedOnEdit: ['nursery_id', 'seed_lot_id'],
     statusColumn: 'status', notesColumn: 'production_review_notes', reviewerColumn: 'production_reviewed_by',
@@ -194,8 +195,7 @@ export const MODULES: ModuleDef[] = [
   { slug: 'distributions', title: 'Distributions', singular: 'distribution', table: 'distributions', basePath: '/production/distributions', createRoles: STAFF, statusColumn: 'status', editWhen: ['draft'], lockedOnEdit: ['source_batch_id'],
     transitions: [
       { from: ['draft'], to: 'approved', label: 'Approve', roles: STAFF },
-      { from: ['approved'], to: 'dispatched', label: 'Dispatch and deduct stock', roles: ['admin', 'coordinator', 'nursery_operator'] },
-      { from: ['dispatched'], to: 'received', label: 'Mark received', roles: STAFF },
+      { from: ['approved'], to: 'dispatched', label: 'Dispatch everything now', roles: ['admin', 'coordinator', 'nursery_operator'] },
       { from: ['draft', 'approved'], to: 'cancelled', label: 'Cancel', roles: STAFF, danger: true },
     ],
     fields: [

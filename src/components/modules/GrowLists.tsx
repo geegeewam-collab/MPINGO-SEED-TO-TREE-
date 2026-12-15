@@ -51,6 +51,7 @@ export function NurseriesList({ rows, kpis, attention, canCreate }: Shared) {
         tabs: [{ id: 'info', label: 'Info', content: <Facts items={[
           ['Reference', show(r.reference)], ['Location', show(r.general_location)], ['County', show(r.county_label)],
           ['Verification', <StatusBadge key="v" value={String(r.verification_status)} />],
+          ['Directly supported by MRI', r.mri_supported === true ? 'Yes' : 'No'],
           ['Capacity per season', r.capacity_seedlings != null ? `${count(r.capacity_seedlings)} seedlings` : '—'],
           ['Active batches', count(r.batch_count)], ['Seedlings in stock', count(r.stock)],
         ]} /> }],
@@ -123,6 +124,10 @@ export function DistributionsList({ rows, kpis, attention, canCreate }: Shared) 
             ['Seedlings', count(r.quantity)], ['From batch', show(r.batch_ref)], ['Destination', show(r.site_name)],
             ['Purpose', show(r.intended_purpose)], ['Requested', date(r.request_date)],
             ['Dispatched', date(r.dispatch_date)], ['Received', date(r.receipt_date)],
+            ...(r.sent != null ? ([
+              ['Sent so far', count(r.sent)], ['Confirmed received', count(r.got)],
+              ['Difference', Number(r.short) ? `${count(r.short)} fewer arrived than were sent` : 'None'],
+            ] as [string, React.ReactNode][]) : []),
           ]} /> },
           { id: 'notes', label: 'Notes', content: <Notes text={r.notes} /> },
         ],

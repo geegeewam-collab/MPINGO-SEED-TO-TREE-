@@ -11,6 +11,7 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 import { relationLabel } from './NewRecordPage';
 import { TransitionPanel, MovementForm, GroveUpdateForm, UpdateToggle } from './ActionPanels';
 import { PhotoUploader, PublicToggle, RemovePhoto } from './Photos';
+import { DispatchForm, ConfirmDeliveryForm } from './DeliveryForms';
 
 type Row = Record<string, unknown>;
 const EXTRA: Record<string, [string, string][]> = {
@@ -93,6 +94,11 @@ export async function RecordDetail({ slug, id, saved }: { slug: string; id: stri
     const { data: m } = await sb.from('nursery_inventory_movements').select('movement_type, quantity, movement_date, notes').eq('batch_id', id).order('movement_date', { ascending: false }).limit(50);
     moves = (m ?? []) as unknown as Row[];
   }
+  let deliveries: Row[] = []; let deliveriesOk = true;
+  if (slug === 'distributions') {
+    const { data: dl, error: dle } = await sb.from('distribution_deliveries').select('id, delivery_no, quantity_dispatched, dispatched_at, quantity_received, received_at, difference, difference_note, status').eq('distribution_id', id).order('delivery_no');
+    deliveriesOk = !dle; deliveries = (dl ?? []) as unknown as Row[];
+  }
   if (slug === 'survival') {
     const { data: ev } = await sb.from('planting_events').select('quantity_planted').eq('id', String(row.planting_event_id)).maybeSingle();
     planted = ev ? Number((ev as Row).quantity_planted) : null;
@@ -152,6 +158,41 @@ export async function RecordDetail({ slug, id, saved }: { slug: string; id: stri
           </div>
         </>
       )}
+
+      {slug === 'distributions' && deliveriesOk && (() => {
+        const approved = Number(row.quantity) || 0;
+        const sent = deliveries.reduce((t, d) => t + Number(d.quantity_dispatched), 0);
+        const got = deliveries.reduce((t, d) => t + (d.quantity_received == null ? 0 : Number(d.quantity_received)), 0);
+        const short = deliveries.reduce((t, d) => t + (d.difference == null ? 0 : Number(d.difference)), 0);
+        const canConfirm = ['admin', 'coordinator'].includes(role) || row.recipient_id === user.id;
+        const canDispatch = ['admin', 'coordinator', 'nursery_operator'].includes(role) && ['approved', 'dispatched'].includes(String(row.status)) && approved - sent > 0;
+        const n = (v: number) => v.toLocaleString('en-GB');
+        return (
+          <div className="space-y-4 rounded-xl border bg-surface p-5 text-sm">
+            <div>
+              <p className="font-medium">Deliveries</p>
+              <p className="mt-1 text-muted-foreground">Approved {n(approved)} &middot; dispatched {n(sent)} &middot; confirmed received {n(got)}{short !== 0 ? <> &middot; <span className="font-medium text-error">{n(short)} fewer arrived than were sent</span></> : null}</p>
+            </div>
+            {deliveries.length === 0 ? <p className="text-muted-foreground">Nothing has been dispatched yet.</p> : (
+              <ul className="divide-y">
+                {deliveries.map((d) => (
+                  <li key={String(d.id)} className="py-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="font-medium">Delivery {String(d.delivery_no)}: {n(Number(d.quantity_dispatched))} seedlings sent {fmt(d.dispatched_at)}</p>
+                      <StatusBadge value={String(d.status)} />
+                    </div>
+                    {d.status === 'received' ? (
+                      <p className="mt-1 text-muted-foreground">{n(Number(d.quantity_received))} arrived {fmt(d.received_at)}{Number(d.difference) !== 0 ? `, difference ${n(Number(d.difference))}` : ''}{d.difference_note ? `. ${String(d.difference_note)}` : ''}</p>
+                    ) : canConfirm ? <ConfirmDeliveryForm deliveryId={String(d.id)} distributionId={id} dispatched={Number(d.quantity_dispatched)} />
+                      : <p className="mt-1 text-muted-foreground">Waiting for the recipient to confirm what arrived.</p>}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {canDispatch && <DispatchForm distributionId={id} remaining={approved - sent} />}
+          </div>
+        );
+      })()}
 
       {def.photos && photoEntityType && (
         <div className="space-y-3 rounded-xl border bg-surface p-5 text-sm">
