@@ -2,8 +2,9 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { MessageCircle, Menu, Search, User, LogOut, Settings } from 'lucide-react';
+import { Menu, Search, User, LogOut, Settings } from 'lucide-react';
 import NotificationBell from './NotificationBell';
+import InboxLink from './InboxLink';
 import { subscribeQueue, getQueueCount, refreshQueueCount } from '@/lib/offline/db';
 import { OnlineStatus } from '@/components/ui/OnlineStatus';
 import { apps, settingsNav, type NavItem } from './nav';
@@ -91,9 +92,7 @@ export function LauncherShell({ name, role, userId, children }: { name: string; 
             <Link href="/field" role="status" className="mr-2 rounded-full bg-gold px-2.5 py-1 text-xs font-semibold text-primary-deep">{waiting} waiting to send</Link>
           )}
           <NotificationBell />
-          <button className={`${iconBtn} cursor-not-allowed opacity-80`} aria-label="Messages (coming soon)" aria-disabled="true" title="Messages — coming soon">
-            <MessageCircle size={22} strokeWidth={1.75} />
-          </button>
+          <InboxLink />
           <div className="relative">
             <button className="ml-1 flex h-9 w-9 items-center justify-center rounded-full bg-white text-primary-deep shadow" aria-label="Profile" aria-expanded={menu === 'profile'} onClick={() => setMenu(menu === 'profile' ? null : 'profile')}>
               <User size={18} strokeWidth={2} />

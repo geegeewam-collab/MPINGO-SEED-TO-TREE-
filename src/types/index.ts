@@ -1,4 +1,4 @@
-export type UserRole = 'admin' | 'coordinator' | 'nursery_operator' | 'grower' | 'verifier' | 'sponsor' | 'pending';
+export type UserRole = 'admin' | 'coordinator' | 'nursery_operator' | 'grower' | 'verifier' | 'sponsor' | 'partner' | 'pending';
 
 export interface Profile {
   id: string;

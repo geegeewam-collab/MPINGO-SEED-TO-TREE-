@@ -10,6 +10,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const name = profile?.full_name || user.email || 'Account';
   const role = String(profile?.role ?? 'pending');
 
+  // Outside partners have their own, much smaller, workspace.
+  if (role === 'partner') redirect('/portal');
+
   if (role === 'pending') {
     return (
       <main className="flex min-h-screen items-center justify-center bg-background p-6">

@@ -16,6 +16,8 @@ import { nextStep, reportable, germinationRate } from '@/lib/batch-journey';
 import { loadAssignments } from '@/lib/assignments';
 import { listAssignable } from '@/app/actions/assignments';
 import { AssignForm, AssignmentRows } from './AssignPanel';
+import { ThreadView } from './ThreadView';
+import { loadMessages } from '@/lib/messages';
 import { PhotoUploader, PublicToggle, RemovePhoto } from './Photos';
 import { DispatchForm, ConfirmDeliveryForm } from './DeliveryForms';
 import { CopyLink } from './CopyLink';
@@ -86,6 +88,23 @@ export async function RecordDetail({ slug, id, saved }: { slug: string; id: stri
   const recordAssignments = await loadAssignments(sb, { id: user.id, role }, today, { module: slug, recordId: id, openOnly: true });
   const assignable = canAssign ? await listAssignable() : [];
   const targetStatuses = Array.from(new Map((def.transitions ?? []).map((t) => [t.to, { to: t.to, label: t.label }])).values());
+
+  // The comment thread on this record (created on the first message). Staff who can see the record can read and write it.
+  let threadId: string | null = null; let threadMessages: Awaited<ReturnType<typeof loadMessages>> = []; let threadOn = true;
+  {
+    const { data: th, error: the } = await sb.from('threads').select('id').eq('kind', 'record').eq('module', slug).eq('record_id', id).maybeSingle();
+    if (the) threadOn = false; // the messaging update has not been applied yet: hide the section instead of showing errors
+    else if (th) { threadId = String(th.id); threadMessages = await loadMessages(sb, threadId, user.id); await sb.rpc('mark_thread_read', { p_thread: threadId }); }
+  }
+
+  // A request made from a partner account: staff can talk to that partner from here (the same shared conversation as in the Inbox).
+  let partnerThread: { id: string | null; messages: Awaited<ReturnType<typeof loadMessages>> } | null = null;
+  const partnerId = slug === 'requests' && typeof row.requester_id === 'string' && ['admin', 'coordinator'].includes(role) ? row.requester_id : null;
+  if (partnerId) {
+    const { data: pt } = await sb.from('threads').select('id').eq('kind', 'portal').eq('partner_id', partnerId).maybeSingle();
+    partnerThread = { id: pt ? String(pt.id) : null, messages: pt ? await loadMessages(sb, String(pt.id), user.id) : [] };
+    if (pt) await sb.rpc('mark_thread_read', { p_thread: String(pt.id) });
+  }
 
   // Section data
   let qr: { svg: string; url: string } | null = null;
@@ -298,6 +317,20 @@ export async function RecordDetail({ slug, id, saved }: { slug: string; id: stri
               <div className="mt-3"><AssignForm slug={slug} recordId={id} people={assignable} statuses={targetStatuses} /></div>
             </details>
           )}
+        </section>
+      )}
+      {partnerId && partnerThread && (
+        <section className="space-y-3 rounded-xl border bg-surface p-5" aria-label="Partner conversation">
+          <h2 className="text-sm font-semibold">Conversation with the requester</h2>
+          <p className="text-xs text-muted-foreground">This person has a partner account. They see your replies as coming from the MRI team, and every admin and coordinator shares this conversation.</p>
+          <ThreadView threadId={partnerThread.id} target={{ kind: 'portal', partnerId }} initial={partnerThread.messages} empty="No messages with this partner yet." compact />
+        </section>
+      )}
+      {threadOn && ['admin', 'coordinator', 'verifier', 'nursery_operator'].includes(role) && (
+        <section className="space-y-3 rounded-xl border bg-surface p-5" aria-label="Thread">
+          <h2 className="text-sm font-semibold">Thread</h2>
+          <p className="text-xs text-muted-foreground">Talk about this record with the people who can see it. Questions, corrections and decisions stay with the record.</p>
+          <ThreadView threadId={threadId} target={{ kind: 'record', module: slug, recordId: id }} initial={threadMessages} empty="No comments yet." compact />
         </section>
       )}
       {blocked.length > 0 && !soleApprover && (

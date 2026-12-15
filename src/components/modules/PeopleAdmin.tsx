@@ -5,7 +5,7 @@ import type { FormState } from '@/app/actions/public';
 import { inputClass } from '@/components/forms/Field';
 
 export interface Person { id: string; full_name: string | null; email: string | null; role: string; status: string | null }
-const ROLE_LABEL: Record<string, string> = { admin: 'Administrator', coordinator: 'Coordinator', verifier: 'Verifier', nursery_operator: 'Nursery operator', grower: 'Grower', sponsor: 'Sponsor', pending: 'No access yet' };
+const ROLE_LABEL: Record<string, string> = { admin: 'Administrator', coordinator: 'Coordinator', verifier: 'Verifier', nursery_operator: 'Nursery operator', grower: 'Grower', sponsor: 'Sponsor', partner: 'Partner (outside the team)', pending: 'No access yet' };
 const idle: FormState = { status: 'idle' };
 
 function Msg({ s }: { s: FormState }) {

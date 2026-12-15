@@ -33,9 +33,10 @@ describe('assignments', () => {
 });
 
 describe('work navigation', () => {
-  it('shows the sidebar for notifications and assignments', () => {
+  it('shows the sidebar for notifications, inbox and assignments', () => {
     expect(isSettingsPath('/notifications')).toBe(true);
     expect(isSettingsPath('/assignments')).toBe(true);
-    expect(settingsNav[0].items.map((i) => i.href)).toEqual(['/notifications', '/assignments']);
+    expect(isSettingsPath('/inbox/abc')).toBe(true);
+    expect(settingsNav[0].items.map((i) => i.href)).toEqual(['/notifications', '/inbox', '/assignments']);
   });
 });

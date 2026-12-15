@@ -52,7 +52,7 @@ export async function markRead(ids: string[]) {
     .update({ read_at: new Date().toISOString() })
     .in('id', ids)
     .is('read_at', null);
-  revalidatePath('/notifications');
+  revalidatePath('/notifications'); revalidatePath('/portal', 'layout');
 }
 
 /** Mark all unread notifications as read. */
@@ -62,5 +62,5 @@ export async function markAllRead() {
     .from('notifications')
     .update({ read_at: new Date().toISOString() })
     .is('read_at', null);
-  revalidatePath('/notifications');
+  revalidatePath('/notifications'); revalidatePath('/portal', 'layout');
 }

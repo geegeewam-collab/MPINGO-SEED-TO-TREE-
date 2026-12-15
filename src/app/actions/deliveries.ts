@@ -48,6 +48,6 @@ export async function confirmDelivery(_prev: FormState, formData: FormData): Pro
   if (!user) return fail('Please sign in again.');
   const { error } = await sb.rpc('confirm_delivery', { p_delivery_id: id.data, p_quantity_received: qty.data, p_note: note || null });
   if (error) return fail(friendly(error));
-  revalidatePath('/production/distributions'); revalidatePath(`/production/distributions/${dist.data}`);
+  revalidatePath('/production/distributions'); revalidatePath(`/production/distributions/${dist.data}`); revalidatePath('/portal', 'layout');
   return { status: 'success', message: 'Delivery confirmed.' };
 }
