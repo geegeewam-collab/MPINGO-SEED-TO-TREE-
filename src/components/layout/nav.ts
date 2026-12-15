@@ -1,7 +1,7 @@
 import type { ElementType } from 'react';
 import {
   FileText, TreeDeciduous, Package, Factory, Truck, Map,
-  Calendar, CheckCircle2, Users, UserCog, ClipboardList, Settings,
+  Calendar, CheckCircle2, Users, UserCog, ClipboardList, Settings, Bell, ListChecks,
   BookOpen, Contact, Sprout, Globe2, Warehouse, ArrowLeft, ShoppingBasket, Send,
 } from 'lucide-react';
 
@@ -142,6 +142,13 @@ export const apps: AppDef[] = [
 /** Settings / Admin — not a launcher tile, lives behind the gear icon */
 export const settingsNav: NavGroup[] = [
   {
+    group: 'My work',
+    items: [
+      { title: 'Notifications', href: '/notifications', icon: Bell },
+      { title: 'Assignments', href: '/assignments', icon: ListChecks },
+    ],
+  },
+  {
     group: 'Administration',
     items: [
       { title: 'People & Access', href: '/admin', icon: UserCog, roles: ['admin'] },
@@ -176,7 +183,7 @@ export function detectApp(path: string): AppDef | null {
 
 /** Given a pathname, detect if user is in a settings/admin area. */
 export function isSettingsPath(path: string): boolean {
-  return path.startsWith('/admin') || path.startsWith('/management');
+  return path.startsWith('/admin') || path.startsWith('/management') || path.startsWith('/notifications') || path.startsWith('/assignments');
 }
 
 /** Locate the active nav item for breadcrumbs / page title. */

@@ -202,6 +202,7 @@ export async function transitionRecord(_prev: FormState, formData: FormData): Pr
   }
   // In-app notifications
   const evt = transitionEvent(slug, current, to, String(r.reference ?? r.title ?? r.full_name ?? ''), id, user.id);
+  await supabase.rpc('close_assignments_for', { p_module: slug, p_record_id: id, p_status: to }).then(({ error: ae }) => { if (ae) console.error('close assignments error', ae.code); }); // work handed out "until it reaches this status" is now done
   await markActioned(supabase, slug, id); // whoever acted, the earlier "needs you" notices on this record are done
   if (evt) await sendEvent(supabase, evt, r); // after, so the new notice is not closed straight away
 

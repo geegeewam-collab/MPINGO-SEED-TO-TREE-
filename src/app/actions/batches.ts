@@ -26,6 +26,8 @@ async function announce(sb: Awaited<ReturnType<typeof createClient>>, step: Step
   if (!data) return;
   const row = data as Record<string, unknown>;
   if (step === 'production-approved' || step === 'production-returned') await markActioned(sb, 'batches', batchId);
+  const reached: Partial<Record<Step, string>> = { sown: 'sowing', germinated: 'germinating', potted: 'growing', 'production-approved': 'ready' };
+  if (reached[step]) await sb.rpc('close_assignments_for', { p_module: 'batches', p_record_id: batchId, p_status: reached[step] }).then(({ error: ae }) => { if (ae) console.error('close assignments error', ae.code); });
   await sendEvent(sb, batchEvent(step, String(row.reference ?? ''), batchId, actor, detail), row);
 }
 

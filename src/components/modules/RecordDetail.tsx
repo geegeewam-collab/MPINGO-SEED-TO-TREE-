@@ -13,6 +13,9 @@ import { TransitionPanel, GroveUpdateForm, UpdateToggle } from './ActionPanels';
 import { BatchJourney } from './BatchJourney';
 import { NextStepCard, LossForm, ReviewCard } from './BatchSteps';
 import { nextStep, reportable, germinationRate } from '@/lib/batch-journey';
+import { loadAssignments } from '@/lib/assignments';
+import { listAssignable } from '@/app/actions/assignments';
+import { AssignForm, AssignmentRows } from './AssignPanel';
 import { PhotoUploader, PublicToggle, RemovePhoto } from './Photos';
 import { DispatchForm, ConfirmDeliveryForm } from './DeliveryForms';
 import { CopyLink } from './CopyLink';
@@ -76,6 +79,13 @@ export async function RecordDetail({ slug, id, saved }: { slug: string; id: stri
     soleApprover = other !== true; // if the check cannot run, never lock the creator out
   }
   const available = eligible.filter((t) => soleApprover || !(t.notSelf && isCreator));
+
+  // Assignments on this record: everyone who can see them sees them; admin and coordinator can hand out more work.
+  const today = new Date().toISOString().slice(0, 10);
+  const canAssign = role === 'admin' || role === 'coordinator';
+  const recordAssignments = await loadAssignments(sb, { id: user.id, role }, today, { module: slug, recordId: id, openOnly: true });
+  const assignable = canAssign ? await listAssignable() : [];
+  const targetStatuses = Array.from(new Map((def.transitions ?? []).map((t) => [t.to, { to: t.to, label: t.label }])).values());
 
   // Section data
   let qr: { svg: string; url: string } | null = null;
@@ -277,6 +287,18 @@ export async function RecordDetail({ slug, id, saved }: { slug: string; id: stri
                 </li>))}</ol>)}
           </div>
         </>
+      )}
+      {(recordAssignments.length > 0 || canAssign) && (
+        <section className="space-y-3 rounded-xl border bg-surface p-5" aria-label="Assignments">
+          <h2 className="text-sm font-semibold">Assignments</h2>
+          {recordAssignments.length > 0 ? <AssignmentRows items={recordAssignments} /> : <p className="text-sm text-muted-foreground">Nothing is assigned on this record.</p>}
+          {canAssign && (
+            <details className="text-sm">
+              <summary className="cursor-pointer font-medium text-primary">Assign this to someone</summary>
+              <div className="mt-3"><AssignForm slug={slug} recordId={id} people={assignable} statuses={targetStatuses} /></div>
+            </details>
+          )}
+        </section>
       )}
       {blocked.length > 0 && !soleApprover && (
         <p className="rounded-lg border bg-surface p-4 text-sm text-muted-foreground">You created this record. Someone else will review and approve it.</p>
