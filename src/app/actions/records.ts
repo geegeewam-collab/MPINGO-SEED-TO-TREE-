@@ -133,8 +133,12 @@ export async function createRecord(slug: string, _prev: FormState, formData: For
     id = String((data as Row).id);
   }
   // In-app notification for records that need someone else's review
-  const cevt = creationEvent(slug, String(row.reference ?? row.title ?? row.full_name ?? ''), id, user.id);
-  if (cevt) await sendEvent(supabase, cevt, row);
+  if (creationEvent(slug, '', id, user.id)) {
+    const { data: made } = await supabase.from(def.table).select('*').eq('id', id).maybeSingle(); // the reference is made by the database
+    const m = (made ?? row) as Row;
+    const cevt = creationEvent(slug, String(m.reference ?? m.title ?? m.full_name ?? ''), id, user.id);
+    if (cevt) await sendEvent(supabase, cevt, m);
+  }
 
   revalidatePath(def.basePath);
   redirect(`${def.basePath}/${id}?saved=1`);
@@ -156,7 +160,7 @@ export async function transitionRecord(_prev: FormState, formData: FormData): Pr
   if (t.notSelf && recordCreator(r) === user.id) {
     // Separation of duties: someone else decides, unless nobody else could.
     const { data: other } = await supabase.rpc('has_other_approver', { p_roles: t.roles });
-    if (other !== false) return fail('You created this record, so someone else needs to review it.');
+    if (other === true) return fail('You created this record, so someone else needs to review it.'); // if the check itself fails, do not lock people out
   }
   if (t.needsNotes && notes.length < 3) return fail('Please add a short note explaining this decision.', { notes: 'A note is required' });
 

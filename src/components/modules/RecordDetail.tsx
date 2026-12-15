@@ -73,7 +73,7 @@ export async function RecordDetail({ slug, id, saved }: { slug: string; id: stri
   let soleApprover = false;
   if (blocked.length > 0) {
     const { data: other } = await sb.rpc('has_other_approver', { p_roles: Array.from(new Set(blocked.flatMap((t) => t.roles))) });
-    soleApprover = other === false;
+    soleApprover = other !== true; // if the check cannot run, never lock the creator out
   }
   const available = eligible.filter((t) => soleApprover || !(t.notSelf && isCreator));
 

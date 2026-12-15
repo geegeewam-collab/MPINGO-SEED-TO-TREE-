@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { recipientRoles, isNurseryTargeted, type NotifyEvent } from './notify-config';
+import { recipientRoles, isNurseryTargeted, staffPriority, type NotifyEvent } from './notify-config';
 
 type Row = Record<string, unknown>;
 
@@ -25,7 +25,7 @@ export async function sendEvent(sb: SupabaseClient, evt: NotifyEvent, row: Row):
     const base = { p_type: evt.type, p_priority: evt.priority, p_title: evt.title, p_body: evt.body, p_module: evt.module, p_record_id: evt.recordId, p_record_ref: evt.recordRef, p_actor_id: evt.actorId };
     const roles = recipientRoles(evt.type);
     if (roles.length > 0) {
-      const { error } = await sb.rpc('create_role_notifications', { ...base, p_roles: roles });
+      const { error } = await sb.rpc('create_role_notifications', { ...base, p_priority: staffPriority(evt), p_roles: roles });
       if (error) console.error('notify error', error.code);
     }
     if (isNurseryTargeted(evt.type)) {

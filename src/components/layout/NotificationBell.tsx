@@ -19,12 +19,12 @@ export default function NotificationBell() {
   return (
     <Link
       href="/notifications"
-      className="relative rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+      className="relative flex h-10 w-10 items-center justify-center rounded-full text-white drop-shadow transition-colors hover:bg-white/15"
       aria-label={count > 0 ? `${count} unread notifications` : 'Notifications'}
     >
       <Bell size={22} strokeWidth={1.75} />
       {count > 0 && (
-        <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-semibold text-white">
+        <span className="absolute right-0 top-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-semibold text-white">
           {count > 99 ? '99+' : count}
         </span>
       )}

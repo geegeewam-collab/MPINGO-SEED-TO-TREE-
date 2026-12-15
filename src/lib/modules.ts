@@ -371,6 +371,6 @@ export function checkSeedQuantities(slug: string, unit: unknown, values: Record<
   return errors;
 }
 
-/** Who made this record: the creator column, or the observer for survival checks. */
+/** Who made this record: the creator column, the observer for survival checks, or whoever allocated the seed. */
 export const recordCreator = (row: Record<string, unknown>): string | null =>
-  typeof row.created_by === 'string' ? row.created_by : typeof row.observer_id === 'string' ? row.observer_id : null;
+  [row.created_by, row.observer_id, row.allocated_by].find((v): v is string => typeof v === 'string') ?? null;

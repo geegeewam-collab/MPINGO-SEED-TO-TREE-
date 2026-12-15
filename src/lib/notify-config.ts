@@ -204,3 +204,7 @@ export function batchEvent(
   const [label, body, priority] = text[step];
   return { type: `batch.${step}`, title: recordRef ? `${recordRef}: ${label}` : `Batch ${label}`, body: detail ? `${body} ${detail}` : body, module: 'batches', recordId, recordRef, actorId, priority };
 }
+
+/** Some events only need action from the nursery, not from staff. Staff just get to know about them. */
+const STAFF_INFO_ONLY = new Set(['allocation.created']);
+export const staffPriority = (evt: NotifyEvent): NotifyPriority => (STAFF_INFO_ONLY.has(evt.type) ? 'info' : evt.priority);
