@@ -1,7 +1,7 @@
 import { cn } from '@/lib/utils';
 
-const GOOD = ['verified', 'approved', 'active', 'received', 'published', 'accepted', 'completed', 'ready'];
-const WARN = ['submitted', 'pending', 'draft', 'requires_correction', 'in_review', 'under_review', 'dispatched'];
+const GOOD = ['verified', 'approved', 'active', 'received', 'published', 'accepted', 'completed', 'ready', 'growing', 'exhausted'];
+const WARN = ['submitted', 'pending', 'draft', 'requires_correction', 'in_review', 'under_review', 'dispatched', 'allocated', 'sowing', 'germinating'];
 const BAD = ['rejected', 'suspended', 'cancelled', 'failed'];
 
 const LABEL: Record<string, string> = { sowing: 'sown' };

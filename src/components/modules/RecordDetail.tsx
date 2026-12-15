@@ -15,6 +15,7 @@ import { NextStepCard, LossForm, ReviewCard } from './BatchSteps';
 import { nextStep, reportable, germinationRate } from '@/lib/batch-journey';
 import { PhotoUploader, PublicToggle, RemovePhoto } from './Photos';
 import { DispatchForm, ConfirmDeliveryForm } from './DeliveryForms';
+import { CopyLink } from './CopyLink';
 
 type Row = Record<string, unknown>;
 const EXTRA: Record<string, [string, string][]> = {
@@ -98,9 +99,11 @@ export async function RecordDetail({ slug, id, saved }: { slug: string; id: stri
     const { data: m } = await sb.from('nursery_inventory_movements').select('movement_type, quantity, movement_date, notes').eq('batch_id', id).order('movement_date', { ascending: false }).limit(50);
     moves = (m ?? []) as unknown as Row[];
   }
-  let deliveries: Row[] = []; let deliveriesOk = true;
+  let deliveries: Row[] = []; let deliveriesOk = true; let confirmOrigin = '';
   if (slug === 'distributions') {
-    const { data: dl, error: dle } = await sb.from('distribution_deliveries').select('id, delivery_no, quantity_dispatched, dispatched_at, quantity_received, received_at, difference, difference_note, status').eq('distribution_id', id).order('delivery_no');
+    const h2 = await headers();
+    confirmOrigin = process.env.NEXT_PUBLIC_SITE_URL ?? `${h2.get('x-forwarded-proto') ?? 'https'}://${h2.get('x-forwarded-host') ?? h2.get('host')}`;
+    const { data: dl, error: dle } = await sb.from('distribution_deliveries').select('id, delivery_no, quantity_dispatched, dispatched_at, quantity_received, received_at, difference, difference_note, status, confirm_token').eq('distribution_id', id).order('delivery_no');
     deliveriesOk = !dle; deliveries = (dl ?? []) as unknown as Row[];
   }
   if (slug === 'survival') {
@@ -204,6 +207,9 @@ export async function RecordDetail({ slug, id, saved }: { slug: string; id: stri
                       <p className="mt-1 text-muted-foreground">{n(Number(d.quantity_received))} arrived {fmt(d.received_at)}{Number(d.difference) !== 0 ? `, difference ${n(Number(d.difference))}` : ''}{d.difference_note ? `. ${String(d.difference_note)}` : ''}</p>
                     ) : canConfirm ? <ConfirmDeliveryForm deliveryId={String(d.id)} distributionId={id} dispatched={Number(d.quantity_dispatched)} />
                       : <p className="mt-1 text-muted-foreground">Waiting for the recipient to confirm what arrived.</p>}
+                    {d.confirm_token != null && d.status !== 'received' && (
+                      <CopyLink url={`${confirmOrigin}/deliveries/confirm/${String(d.confirm_token)}`} label="Confirmation link" />
+                    )}
                   </li>
                 ))}
               </ul>
