@@ -32,7 +32,7 @@ export interface NotifyEvent {
  * Phase 1: everything goes to admin. This map is here so Phase 2 can
  * switch to database-driven routing without changing the event producers.
  */
-const ROUTE: Record<string, string[]> = {
+export const ROUTE: Record<string, string[]> = {
   // --- Provenance ---
   'mother-tree.created':          ['admin', 'coordinator'],
   'mother-tree.verified':         ['admin', 'coordinator'],
@@ -207,3 +207,39 @@ export function batchEvent(
 /** Some events only need action from the nursery, not from staff. Staff just get to know about them. */
 const STAFF_INFO_ONLY = new Set(['allocation.created']);
 export const staffPriority = (evt: NotifyEvent): NotifyPriority => (STAFF_INFO_ONLY.has(evt.type) ? 'info' : evt.priority);
+
+
+// ── For the settings screen ─────────────────────────────────────────────────────────────────────────
+const NOUN: Record<string, string> = {
+  'mother-tree': 'Mother tree', 'seed-collection': 'Seed collection', 'seed-lot': 'Seed lot', allocation: 'Seed allocation', nursery: 'Nursery',
+  batch: 'Nursery batch', distribution: 'Distribution', event: 'Planting', site: 'Planting site', survival: 'Survival check', grove: 'Grove',
+  resource: 'Resource', member: 'Membership application', request: 'Seed request',
+};
+const VERB: Record<string, string> = {
+  created: 'is added', submitted: 'is submitted', verified: 'is verified', approved: 'is approved', rejected: 'is rejected', received: 'is received',
+  confirmed: 'is confirmed', dispatched: 'is dispatched', published: 'is published', under_review: 'goes under review', requires_correction: 'is sent back for correction',
+  sown: 'is sown', germinated: 'germination is counted', potted: 'is potted', exhausted: 'runs out of stock',
+  'production-submitted': 'seedlings are reported ready', 'production-approved': 'seedlings are approved as stock', 'production-returned': 'a ready report is returned',
+};
+
+/** "distribution.approved" becomes { group: "Distribution", label: "is approved" }. */
+export function describeEvent(type: string): { group: string; label: string } {
+  const [prefix, rest = ''] = type.split('.');
+  return { group: NOUN[prefix] ?? prefix.replace(/-/g, ' '), label: VERB[rest] ?? rest.replace(/[-_]/g, ' ') };
+}
+
+const CREATOR_OUTCOMES: Record<string, [string, string, NotifyPriority]> = {
+  requires_correction: ['needs your correction', 'Open it, fix what was asked, and send it again.', 'action'],
+  rejected: ['was rejected', 'Open it to see the reason.', 'info'],
+  verified: ['was verified', 'It has been checked and accepted.', 'info'],
+  approved: ['was approved', 'It has been reviewed and approved.', 'info'],
+  confirmed: ['was confirmed', 'It has been confirmed.', 'info'],
+  published: ['was published', 'It is now published.', 'info'],
+};
+
+/** When someone reviews a record, the person who made it hears the outcome (a correction request is something they must act on). */
+export function creatorNotice(module: string, to: string, recordRef: string, recordId: string, actorId: string): NotifyEvent | null {
+  const o = CREATOR_OUTCOMES[to];
+  if (!o) return null;
+  return { type: `creator.${to}`, title: recordRef ? `${recordRef} ${o[0]}` : `Your record ${o[0]}`, body: o[1], module, recordId, recordRef, actorId, priority: o[2] };
+}

@@ -4,6 +4,8 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { NotificationList, type NotificationItem } from '@/components/modules/NotificationList';
 import { getNotifications, markAllRead } from '@/app/actions/notifications';
 import { getModule } from '@/lib/modules';
+import { createClient } from '@/lib/supabase/server';
+import { EmailDigestToggle } from '@/components/modules/EmailDigestToggle';
 import { cn } from '@/lib/utils';
 
 export const instant = false;
@@ -29,6 +31,10 @@ export default async function NotificationsPage({ searchParams }: { searchParams
   const sp = await searchParams;
   const tab = TABS.some((t) => t.key === sp.tab) ? (sp.tab as (typeof TABS)[number]['key']) : 'action';
   const { rows, failed } = await getNotifications({ limit: 100 });
+  const sb = await createClient();
+  const { data: { user } } = await sb.auth.getUser();
+  const { data: prof } = user ? await sb.from('profiles').select('email_digest').eq('id', user.id).maybeSingle() : { data: null };
+  const digestOn = prof?.email_digest !== false;
 
   const all: NotificationItem[] = rows.map((r) => {
     const mod = getModule(String(r.module));
@@ -68,6 +74,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
           </Link>
         ))}
       </nav>
+      <EmailDigestToggle initial={digestOn} />
       {failed && <p role="alert" className="mb-4 rounded-lg border border-error/30 bg-white p-3 text-sm text-error">Notifications could not be loaded. If this keeps happening, the notifications database update (migration 0029) may not have been applied.</p>}
       {shown.length === 0 && !failed ? (
         <EmptyState

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { transitionEvent, creationEvent, batchEvent, staffPriority, recipientRoles, isNurseryTargeted } from './notify-config';
+import { transitionEvent, creationEvent, batchEvent, staffPriority, recipientRoles, isNurseryTargeted, ROUTE, describeEvent, creatorNotice } from './notify-config';
 import { MODULES, recordCreator } from './modules';
 
 describe('notification routing', () => {
@@ -56,5 +56,41 @@ describe('recordCreator', () => {
     expect(recordCreator({ observer_id: 'b' })).toBe('b');
     expect(recordCreator({ allocated_by: 'c' })).toBe('c');
     expect(recordCreator({})).toBeNull();
+  });
+});
+
+
+
+describe('settings screen coverage', () => {
+  it('has a default route for every event the app can create', () => {
+    const mods = ['mother-trees', 'seed-collections', 'seed-lots', 'allocations', 'nurseries', 'batches', 'distributions', 'survival', 'sites', 'resources', 'groves'];
+    for (const m of mods) { const e = creationEvent(m, 'X-1', 'id', 'u'); expect(e && ROUTE[e.type], `${m} has no default route`).toBeTruthy(); }
+    for (const s of ['sown', 'germinated', 'potted', 'production-submitted', 'production-approved', 'production-returned'] as const) {
+      expect(ROUTE[batchEvent(s, 'B-1', 'id', 'u').type], `batch ${s} has no default route`).toBeTruthy();
+    }
+  });
+  it('always keeps the administrator in every default route', () => {
+    for (const [type, roles] of Object.entries(ROUTE)) expect(roles, type).toContain('admin');
+  });
+  it('words events for people', () => {
+    expect(describeEvent('distribution.approved')).toEqual({ group: 'Distribution', label: 'is approved' });
+    expect(describeEvent('batch.production-submitted').label).toBe('seedlings are reported ready');
+    expect(describeEvent('mother-tree.created').group).toBe('Mother tree');
+  });
+});
+
+describe('telling the person who made the record', () => {
+  it('asks them to act when a record is sent back', () => {
+    const n = creatorNotice('survival', 'requires_correction', 'SURV-1', 'id', 'reviewer');
+    expect(n).toMatchObject({ type: 'creator.requires_correction', priority: 'action', recordRef: 'SURV-1' });
+    expect(n?.title).toContain('needs your correction');
+  });
+  it('only informs them of approvals and rejections', () => {
+    expect(creatorNotice('requests', 'rejected', 'REQ-1', 'id', 'u')?.priority).toBe('info');
+    expect(creatorNotice('survival', 'verified', 'SURV-1', 'id', 'u')?.priority).toBe('info');
+  });
+  it('says nothing for statuses that are not a review outcome', () => {
+    expect(creatorNotice('batches', 'sowing', 'B-1', 'id', 'u')).toBeNull();
+    expect(creatorNotice('distributions', 'dispatched', 'D-1', 'id', 'u')).toBeNull();
   });
 });

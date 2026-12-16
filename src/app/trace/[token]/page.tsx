@@ -7,6 +7,8 @@ import { PublicShell } from '@/components/layout/PublicChrome';
 import { MriBadge } from '@/components/brand/Logo';
 import { brand } from '@/lib/brand';
 import { JOURNAL_HERO_BG } from '@/lib/atmosphere';
+import { ShareRow } from '@/components/modules/ShareRow';
+import { germinationPercent } from '@/lib/germination';
 
 export const instant = false;
 
@@ -135,6 +137,9 @@ export default async function PublicTracePage({ params }: { params: Promise<{ to
   const { data, error } = await supabase.rpc('public_trace', { p_token: token });
   if (error || !data) notFound();
   const t = data as TraceData;
+  // Optional: older databases do not have this function yet, in which case the line is simply left out.
+  const { data: germ } = await supabase.rpc('public_trace_germination', { p_token: token });
+  const germination = germinationPercent(germ as { sown: number; germinated: number } | null);
 
   // --- Sign the photos staff approved for public view (the evidence bucket is private) ---
   // The RPC returns only is_public photos; signing needs the server-only service client.
@@ -217,6 +222,11 @@ export default async function PublicTracePage({ params }: { params: Promise<{ to
                 ))}
               </div>
             ) : <Pending>Seedlings have not yet been grown from this seed lot.</Pending>}
+            {hasNursery && germination && (
+              <div className="mt-6">
+                <Facts rows={[['Germination', `${germination.pct}% (${fmtNum(germination.germinated)} of ${fmtNum(germination.sown)} seeds sown)`]]} />
+              </div>
+            )}
           </Chapter>
 
           <Chapter n="03" title="On the road" done={hasDistribution}>
@@ -276,6 +286,8 @@ export default async function PublicTracePage({ params }: { params: Promise<{ to
               </div>
             ) : <Pending>No verified survival checks have been published yet.</Pending>}
           </Chapter>
+
+          <div className="border-t border-primary-deep/25 py-6"><ShareRow title={`Seed lot ${t.reference}: ${t.species}`} /></div>
 
           {/* Colophon */}
           <footer className="border-t border-primary-deep/25 py-8">

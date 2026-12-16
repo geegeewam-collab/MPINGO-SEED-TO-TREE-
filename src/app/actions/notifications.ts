@@ -64,3 +64,12 @@ export async function markAllRead() {
     .is('read_at', null);
   revalidatePath('/notifications'); revalidatePath('/portal', 'layout');
 }
+
+
+/** Turns the daily summary email on or off for the signed-in person. */
+export async function setEmailDigest(on: boolean): Promise<{ ok: boolean }> {
+  const sb = await createClient();
+  const { error } = await sb.rpc('set_email_digest', { p_on: on });
+  if (error) console.error('email digest setting error', error.code);
+  return { ok: !error };
+}

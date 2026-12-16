@@ -154,6 +154,16 @@ export async function startDm(formData: FormData): Promise<void> {
   redirect(t ? `/inbox/${t.id}` : '/inbox?failed=1');
 }
 
+/** Staff open (or start) the shared conversation with one outside partner and go to it. */
+export async function messagePartner(formData: FormData): Promise<void> {
+  const partner = UUID.safeParse(formData.get('partner'));
+  const sb = await createClient();
+  const who = await me(sb);
+  if (!who || !partner.success || !['admin', 'coordinator'].includes(who.role)) redirect('/inbox');
+  const t = await findOrCreate(sb, { kind: 'portal', partnerId: partner.data });
+  redirect(t ? `/inbox/${t.id}` : '/inbox?failed=1');
+}
+
 /** The live view of one conversation: messages with receipts. Opening it counts as reading it. */
 export async function refreshThread(threadId: string): Promise<MessageView[]> {
   const id = UUID.safeParse(threadId);

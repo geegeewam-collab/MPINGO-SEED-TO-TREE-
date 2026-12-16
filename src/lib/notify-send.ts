@@ -40,6 +40,18 @@ export async function sendEvent(sb: SupabaseClient, evt: NotifyEvent, row: Row):
   }
 }
 
+/** Tells specific people (for example the person who made a record). Never throws. */
+export async function sendToUsers(sb: SupabaseClient, evt: NotifyEvent, userIds: string[]): Promise<void> {
+  if (userIds.length === 0) return;
+  try {
+    const { error } = await sb.rpc('create_user_notifications', {
+      p_type: evt.type, p_priority: evt.priority, p_title: evt.title, p_body: evt.body, p_module: evt.module,
+      p_record_id: evt.recordId, p_record_ref: evt.recordRef, p_actor_id: evt.actorId, p_user_ids: userIds,
+    });
+    if (error) console.error('notify error', error.code);
+  } catch (e) { console.error('notify failed', e); }
+}
+
 export async function markActioned(sb: SupabaseClient, module: string, recordId: string): Promise<void> {
   const { error } = await sb.rpc('mark_notifications_actioned', { p_record_id: recordId, p_module: module });
   if (error) console.error('mark actioned error', error.code);

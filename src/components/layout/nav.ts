@@ -1,7 +1,7 @@
 import type { ElementType } from 'react';
 import {
   FileText, TreeDeciduous, Package, Factory, Truck, Map,
-  Calendar, CheckCircle2, Users, UserCog, ClipboardList, Settings, Bell, ListChecks, MessageCircle,
+  Calendar, CheckCircle2, Handshake, Users, UserCog, ClipboardList, Settings, Bell, ListChecks, MessageCircle,
   BookOpen, Contact, Sprout, Globe2, Warehouse, ArrowLeft, ShoppingBasket, Send,
 } from 'lucide-react';
 
@@ -153,9 +153,11 @@ export const settingsNav: NavGroup[] = [
     group: 'Administration',
     items: [
       { title: 'People & Access', href: '/admin', icon: UserCog, roles: ['admin'] },
+      { title: 'Notification settings', href: '/admin/notifications', icon: Bell, roles: ['admin'] },
       { title: 'Audit Log', href: '/admin/audit', icon: ClipboardList, roles: ['admin'] },
       { title: 'Manage Resources', href: '/management/resources', icon: BookOpen, roles: STAFF },
       { title: 'Team', href: '/management/team', icon: Users, roles: STAFF },
+      { title: 'Partners', href: '/management/partners', icon: Handshake, roles: STAFF },
       { title: 'My Account', href: '/management/settings', icon: Settings },
     ],
   },

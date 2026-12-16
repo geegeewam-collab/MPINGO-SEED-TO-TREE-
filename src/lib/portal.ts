@@ -22,7 +22,7 @@ export const signUpSchema = accountSchema.safeExtend({
 export function portalHref(type: string, module: string): string {
   if (module === 'messages' || type.startsWith('message.')) return '/portal/messages';
   if (type === 'portal.request') return '/portal/requests';
-  if (type === 'portal.delivery') return '/portal/distributions';
+  if (type === 'portal.delivery' || type === 'reminder.delivery') return '/portal/distributions';
   if (type === 'portal.survival') return '/portal/reports';
   return '/portal';
 }

@@ -105,6 +105,9 @@ const en = {
     how: { title: 'How we count', link: 'How verification works' },
     band: { title: 'Progress so far', link: 'See all progress' },
   },
+  portal: {
+    label: 'Partner portal', overview: 'Overview', requests: 'My requests', deliveries: 'Deliveries', reports: 'Survival reports', messages: 'Messages', signOut: 'Sign out', language: 'Language',
+  },
 };
 
 const sw: typeof en = {
@@ -210,6 +213,9 @@ const sw: typeof en = {
     groves: { title: 'Mashamba ya miti unayoweza kufuatilia', empty: 'Bado hakuna shamba la miti lililochapishwa.', view: 'Tazama shamba', supportedBy: 'Linaungwa mkono na' },
     how: { title: 'Tunavyohesabu', link: 'Uthibitisho unavyofanya kazi' },
     band: { title: 'Maendeleo hadi sasa', link: 'Tazama maendeleo yote' },
+  },
+  portal: {
+    label: 'Lango la washirika', overview: 'Muhtasari', requests: 'Maombi yangu', deliveries: 'Uwasilishaji', reports: 'Ripoti za kuishi', messages: 'Ujumbe', signOut: 'Toka', language: 'Lugha',
   },
 };
 

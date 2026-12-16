@@ -7,7 +7,8 @@ import { checkSeedQuantities, getModule, recordCreator, COORD_BOX, type FieldDef
 import type { FormState } from './public';
 import { sendEmail, sendSms, describe, type SendResult } from '@/lib/notify';
 import { transitionEvent, creationEvent } from '@/lib/notify-config';
-import { sendEvent, markActioned } from '@/lib/notify-send';
+import { sendEvent, sendToUsers, markActioned } from '@/lib/notify-send';
+import { creatorNotice, isNurseryTargeted } from '@/lib/notify-config';
 
 type Row = Record<string, unknown>;
 const fail = (message: string, fieldErrors?: Record<string, string>): FormState => ({ status: 'error', message, fieldErrors });
@@ -205,6 +206,13 @@ export async function transitionRecord(_prev: FormState, formData: FormData): Pr
   await supabase.rpc('close_assignments_for', { p_module: slug, p_record_id: id, p_status: to }).then(({ error: ae }) => { if (ae) console.error('close assignments error', ae.code); }); // work handed out "until it reaches this status" is now done
   await markActioned(supabase, slug, id); // whoever acted, the earlier "needs you" notices on this record are done
   if (evt) await sendEvent(supabase, evt, r); // after, so the new notice is not closed straight away
+  // The person who made the record hears how it was reviewed (and must act if it was sent back). A nursery operator who is
+  // already told through the nursery route is not told twice.
+  const maker = recordCreator(r);
+  if (maker && maker !== user.id && !(evt && isNurseryTargeted(evt.type))) {
+    const cn = creatorNotice(slug, to, String(r.reference ?? r.title ?? r.full_name ?? ''), id, user.id);
+    if (cn) await sendToUsers(supabase, cn, [maker]);
+  }
 
   revalidatePath(def.basePath); revalidatePath(`${def.basePath}/${id}`);
   let extra = '';
